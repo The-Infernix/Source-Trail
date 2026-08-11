@@ -1,0 +1,110 @@
+{
+  "$comment": "Golden Test Case #8 for SourceTrail (v0.2, evidence locked 2026-08-11). Authentic-image-plus-false-caption manipulation: authentic photos of a person who is NOT Austin Tucker Martin were captioned after the Feb 22, 2026 Mar-a-Lago breach shooting as showing Martin and claiming he 'has been discovered to be trans.' The images are real but the caption invents both the identity and the attribute. Anchors verified 2026-08-11: Lead Stories (2026-02-23, verdict 'Not That Guy'), AFP 98NQ2NQ (2026-02-24, 'Images show far-right influencer, not armed man killed near...').",
+
+  "id": "case_008",
+  "title": "Authentic photos of an unrelated person captioned as Austin Tucker Martin (false identity + trans claim)",
+  "type": "false_caption",
+  "tags": ["image", "social-media", "false-caption", "misidentification"],
+  "status": "verified",
+  "verified_by": ["Lead Stories", "AFP Fact Check"],
+
+  "input": {
+    "media_type": "image",
+    "claim": "\"Austin Tucker who was shot and killed trying to breach Mar-a-Lago with a gun this morning has been discovered to be trans after uncovering his social media accounts which have since been deleted.\"",
+    "media_url": "https://leadstories.com/notaustin.jpg",
+    "platform": ["X (Twitter)"],
+    "claimed_date": "2026-02-22"
+  },
+
+  "expected": {
+    "assessment": "false_caption",
+
+    "original": {
+      "date": null,
+      "source": "Unverified social-media photos of a person unrelated to the incident (identified by AFP as a far-right influencer)",
+      "photographer": null,
+      "location": null,
+      "event": "No known event — portrait photos of an unidentified person",
+      "caption": "Authentic photos of a person who is not Austin Tucker Martin.",
+      "context": "The photos are real but predate and are unrelated to the Mar-a-Lago incident; reverse-image searches surface only reposts repeating the baseless claim, and the person does not resemble verified missing-person or family photos of Martin."
+    },
+
+    "current": {
+      "date": "2026-02-22",
+      "source": "Viral X post by @kinocopter",
+      "location": "Palm Beach, Florida (context: Mar-a-Lago perimeter breach)",
+      "event": "Mar-a-Lago perimeter breach shooting of Austin Tucker Martin",
+      "caption": "Austin Tucker ... has been discovered to be trans after uncovering his social media accounts.",
+      "context": "The photos are captioned as showing Martin and used to claim he was transgender."
+    },
+
+    "changes": ["caption", "event", "context"],
+
+    "claim_discrepancy": "The images are authentic but show a person who is not Martin; the caption invents both the identity of the person and the transgender claim.",
+    "summary": "Authentic media, false caption: the photos do not show Austin Tucker Martin, and no credible reporting says he was transgender."
+  },
+
+  "evidence": [
+    {
+      "type": "primary",
+      "source": "Lead Stories",
+      "date": "2026-02-23",
+      "url": "https://leadstories.com/hoax-alert/2026/02/fact-check-mislabeled-photos-do-not-show-austin-tucker-martin-is-transgender.html",
+      "supports": "Verdict 'Not That Guy': the photos are mislabeled — they show an unidentified person who does not resemble verified family/missing-person photos of Martin; no credible reporting says Martin was transgender."
+    },
+    {
+      "type": "primary",
+      "source": "AFP Fact Check",
+      "date": "2026-02-24",
+      "url": "https://factcheck.afp.com/doc.afp.com.98NQ2NQ",
+      "supports": "The images shared as showing Austin Tucker Martin actually show a far-right influencer; Martin's appearance in pictures published by news media is noticeably different."
+    }
+  ],
+
+  "engine_phases": {
+    "A_input": {
+      "note": "User submits the image or claim text.",
+      "type": "image"
+    },
+    "B_claim_extraction": {
+      "claim": "Austin Tucker Martin, shot while breaching Mar-a-Lago, was transgender.",
+      "entities": ["Austin Tucker Martin", "Mar-a-Lago", "transgender"],
+      "date": "2026-02-22",
+      "location": "Palm Beach, Florida",
+      "event": "Mar-a-Lago perimeter breach shooting",
+      "claim_type": "identity_attribute"
+    },
+    "C_source_discovery": {
+      "note": "Reverse-image search should surface the unrelated origin of the photos and the fact-checks that identify the true subject."
+    },
+    "D_trace": {
+      "note": "Provenance chain: authentic photos of an unrelated person -> reposted with false caption -> viral post.",
+      "expected_chain": [
+        { "node": "Authentic photos (unrelated person)", "date": "unknown (predates incident)", "kind": "origin" },
+        { "node": "Lead Stories / AFP fact-checks", "date": "2026-02-23/24", "kind": "article" },
+        { "node": "Viral false-caption X post", "date": "2026-02-22", "kind": "social" }
+      ]
+    },
+    "E_context": {
+      "note": "Caption/context reframing is the core finding: identity and attribute invented.",
+      "expected_changes": [
+        { "dimension": "caption", "original": "Authentic photos of an unrelated person", "current": "Photos of Austin Tucker Martin (trans)" },
+        { "dimension": "event", "original": "No known event", "current": "Mar-a-Lago breach shooting" },
+        { "dimension": "narrative_context", "original": "Unrelated portrait photos", "current": "'Discovered to be trans' claim" }
+      ]
+    },
+    "F_verify": {
+      "note": "Evidence grouped by strength.",
+      "expected_evidence": {
+        "primary": ["Lead Stories fact-check", "AFP fact-check"],
+        "supporting": ["Verified family / missing-person photos of Martin"],
+        "conflicting": ["No credible reporting that Martin was transgender"]
+      }
+    },
+    "G_result": {
+      "expected_assessment": "false_caption",
+      "expected_label": "False Caption",
+      "expected_summary": "The photos are real but the caption invents what they show: the person is not Martin, and no evidence supports the transgender claim."
+    }
+  }
+}

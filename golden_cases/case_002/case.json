@@ -1,0 +1,111 @@
+{
+  "$comment": "Golden Test Case #2 for SourceTrail (v0.2, evidence locked 2026-08-11). Wrong-location manipulation: the Planet Labs satellite image of the collapsed Kakhovka dam (Ukraine, June 2023) was shared as India's Kishanganga dam having collapsed during the May 2025 India-Pakistan water-treaty dispute. Anchors verified 2026-08-11: AFP 44WX6KD (fact-check), Reuters 2023-06-07 (origin caption: PLANET LABS PBC/Handout via REUTERS, June 6, 2023). Status remains 'designed': media/evidence are locked but the engine has not yet been validated on this case.",
+
+  "id": "case_002",
+  "title": "Kakhovka dam satellite image shown as India's Kishanganga dam",
+  "type": "misleading_context",
+  "tags": ["image", "satellite", "social-media", "dam", "wrong-location"],
+  "status": "verified",
+  "verified_by": ["AFP Fact Check"],
+
+  "input": {
+    "media_type": "image",
+    "claim": "India's Kishanganga Dam that was closed to stop water flow to Pakistan has collapsed.",
+    "media_url": "https://factcheck.afp.com/sites/default/files/medias/factchecking/g2/2025-05/90e5f30494265c63ff2a9c2cd7f1c246-en.jpeg",
+    "platform": ["X (Twitter)", "Facebook"],
+    "claimed_date": "2025-05-06"
+  },
+
+  "expected": {
+    "assessment": "misleading_context",
+
+    "original": {
+      "date": "2023-06-06",
+      "source": "Planet Labs satellite imagery (via Reuters)",
+      "photographer": null,
+      "location": "Nova Kakhovka, Kherson Oblast, Ukraine",
+      "event": "Kakhovka dam collapse",
+      "caption": "A satellite image shows the damaged Nova Kakhovka Dam across the Dnipro River, flooding downstream cities.",
+      "context": "Satellite image published June 6, 2023 after the collapse of the Nova Kakhovka Dam flooded several downstream cities in Ukraine's Kherson region."
+    },
+
+    "current": {
+      "date": "2025-05-06",
+      "source": "Viral social-media posts",
+      "location": "India (claimed Kishanganga dam, Kashmir)",
+      "event": "Kishanganga dam collapse claim",
+      "caption": "India's Kishanganga Dam that was closed to stop water flow to Pakistan has collapsed.",
+      "context": "Presented as evidence that India's Kishanganga dam collapsed during the May 2025 India-Pakistan water-treaty dispute."
+    },
+
+    "changes": ["date", "location", "event", "caption"],
+
+    "claim_discrepancy": "Authentic satellite imagery of the collapsed Kakhovka dam in Ukraine, relocated to India's Kishanganga dam.",
+    "summary": "The media is authentic (Planet Labs imagery of the Kakhovka dam collapse in Ukraine) but is being shown as India's Kishanganga dam. False location/context, not a fabricated image."
+  },
+
+  "evidence": [
+    {
+      "type": "primary",
+      "source": "AFP Fact Check",
+      "date": "2025-05-09",
+      "url": "https://factcheck.afp.com/doc.afp.com.44WX6KD",
+      "supports": "The image shared as India's collapsed Kishanganga dam is actually a Planet Labs satellite image published June 6, 2023 showing the collapse of the Nova Kakhovka Dam in Ukraine."
+    },
+    {
+      "type": "supporting",
+      "source": "Reuters",
+      "date": "2023-06-07",
+      "url": "https://www.reuters.com/world/europe/ukraine-warns-over-impact-kakhovka-dam-collapse-farmland-2023-06-07/",
+      "supports": "Reuters caption: 'A satellite image shows damaged Nova Kakhovka Dam, amid Russia's attack on Ukraine, in Kherson region, Ukraine, June 6, 2023. PLANET LABS PBC/Handout via REUTERS' — establishes the image's origin date and subject."
+    }
+  ],
+
+  "engine_phases": {
+    "A_input": {
+      "note": "User submits the viral image or claim text.",
+      "type": "image"
+    },
+    "B_claim_extraction": {
+      "claim": "India's Kishanganga Dam that was closed to stop water flow to Pakistan has collapsed.",
+      "entities": ["India", "dam", "Kishanganga", "collapse"],
+      "date": "2025-05-06",
+      "location": "India",
+      "event": "dam collapse",
+      "claim_type": "event_attribution"
+    },
+    "C_source_discovery": {
+      "note": "Reverse-image search should surface the Planet Labs satellite image of the Kakhovka dam (Ukraine, June 2023) as the origin."
+    },
+    "D_trace": {
+      "note": "Provenance chain: Kakhovka satellite image (2023) -> reposted -> viral India dam-collapse post (2025).",
+      "expected_chain": [
+        { "node": "Kakhovka dam satellite image", "date": "2023-06-06", "kind": "origin" },
+        { "node": "Kakhovka dam collapse coverage", "date": "2023-06", "kind": "article" },
+        { "node": "Viral India dam-collapse post", "date": "2025-05-06+", "kind": "social" }
+      ]
+    },
+    "E_context": {
+      "note": "Every dimension changed.",
+      "expected_changes": [
+        { "dimension": "date", "original": "2023-06-06", "current": "2025-05-06" },
+        { "dimension": "location", "original": "Nova Kakhovka, Ukraine", "current": "India" },
+        { "dimension": "event", "original": "Kakhovka dam collapse", "current": "Kishanganga dam collapse claim" },
+        { "dimension": "caption", "original": "Damaged Nova Kakhovka Dam", "current": "India's Kishanganga Dam collapsed" }
+      ]
+    },
+    "F_verify": {
+      "note": "Evidence grouped by strength.",
+      "expected_evidence": {
+        "primary": ["AFP fact-check"],
+        "supporting": ["Reuters (origin caption)"],
+        "conflicting": ["No credible reporting that India's Kishanganga dam collapsed"]
+      }
+    },
+    "G_result": {
+      "expected_assessment": "misleading_context",
+      "expected_label": "Misleading Context",
+      "expected_summary": "The image shows the collapsed Kakhovka dam in Ukraine, not India's Kishanganga dam."
+    }
+  }
+}

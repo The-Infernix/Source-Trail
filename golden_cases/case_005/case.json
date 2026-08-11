@@ -1,0 +1,111 @@
+{
+  "$comment": "Golden Test Case #5 for SourceTrail (v0.2, evidence locked 2026-08-11). Real-quote mis-contextualized (text case): Clinton's words from a May 1, 2019 MSNBC interview were real, but she posed the 'ask China' line as a hypothetical put in the mouth of a fictional 2020 candidate mocking Robert Mueller — not a literal appeal. A July 16, 2026 X post presented it as 'Hillary Clinton's Open Plea To China — She actually said this on live television.' Anchors verified 2026-08-11: Lead Stories (2026-07-17, verdict: Hypothetical), the original interview video (YouTube, 2019-05-01).",
+
+  "id": "case_005",
+  "title": "Clinton 'ask China' quote — real words, false 'open plea' framing",
+  "type": "misleading_context",
+  "tags": ["text", "quote", "social-media", "false-context"],
+  "status": "verified",
+  "verified_by": ["Lead Stories"],
+
+  "input": {
+    "media_type": "text",
+    "claim": "\"Hillary Clinton's Open Plea To China: 'Since Russia is clearly backing Republicans, why don't we ask China to back us?' She actually said this on live television.\"",
+    "media_url": null,
+    "platform": ["X (Twitter)", "Facebook"],
+    "claimed_date": "2026-07-16"
+  },
+
+  "expected": {
+    "assessment": "misleading_context",
+
+    "original": {
+      "date": "2019-05-01",
+      "source": "MSNBC — The Rachel Maddow Show (interview with Hillary Clinton)",
+      "photographer": null,
+      "location": "United States (television interview)",
+      "event": "2019 interview on the Mueller investigation",
+      "caption": "Hypothetical riff mocking Robert Mueller: 'Imagine ... that you had one of the Democratic nominees for 2020 on your show, and that person said, Since Russia is clearly backing Republicans, why don't we ask China to back us?'",
+      "context": "Clinton posed the China line as a hypothetical in the mouth of a fictional 2020 candidate, sarcastically mocking the Mueller report's treatment of foreign help; she was not appealing to China."
+    },
+
+    "current": {
+      "date": "2026-07-16",
+      "source": "Viral X post by @DschlopesIsBack",
+      "location": null,
+      "event": "2026 election discourse",
+      "caption": "Hillary Clinton's Open Plea To China — 'She actually said this on live television.'",
+      "context": "The clip is presented as a literal, meaningful appeal by Clinton for China to back Democrats."
+    },
+
+    "changes": ["date", "event", "caption", "context"],
+
+    "claim_discrepancy": "The words are real and were said on live TV, but only as a hypothetical rhetorical device, not a real appeal to China.",
+    "summary": "The quote is genuine (May 1, 2019 Maddow interview) but mis-contextualized: it was a hypothetical, not an actual plea."
+  },
+
+  "evidence": [
+    {
+      "type": "primary",
+      "source": "Lead Stories",
+      "date": "2026-07-17",
+      "url": "https://leadstories.com/hoax-alert/2026/07/fact-check-hillary-clinton-did-not-appeal-to-china-to-meddle-in-2020-election-during-tv-interview-it-was-a-what-if-question.html",
+      "supports": "Verdict 'Hypothetical': the quote was part of a 'what if' rhetorical question on the May 1, 2019 Maddow interview; Clinton was mocking Mueller, not appealing to China."
+    },
+    {
+      "type": "supporting",
+      "source": "MSNBC — The Rachel Maddow Show (interview video)",
+      "date": "2019-05-01",
+      "url": "https://www.youtube.com/watch?v=JqfQ_kDOrIY",
+      "supports": "Full interview segment shows the hypothetical framing of the quote and the surrounding remarks that give it its real meaning."
+    }
+  ],
+
+  "engine_phases": {
+    "A_input": {
+      "note": "User submits the text quote as circulated.",
+      "type": "text"
+    },
+    "B_claim_extraction": {
+      "claim": "Hillary Clinton made an open plea to China: 'Since Russia is clearly backing Republicans, why don't we ask China to back us?' She actually said this on live television.",
+      "entities": ["Hillary Clinton", "China", "Russia", "Republicans"],
+      "date": "2026-07-16",
+      "location": null,
+      "event": "2026 election discourse",
+      "claim_type": "quote_attribution"
+    },
+    "C_source_discovery": {
+      "note": "Quote search should surface the May 1, 2019 Maddow interview as the origin of the words."
+    },
+    "D_trace": {
+      "note": "Provenance chain: 2019 interview quote -> clipped -> viral 'open plea' post (2026).",
+      "expected_chain": [
+        { "node": "Clinton interview (Maddow, MSNBC)", "date": "2019-05-01", "kind": "origin" },
+        { "node": "Lead Stories fact-check", "date": "2026-07-17", "kind": "article" },
+        { "node": "Viral 'Open Plea To China' post", "date": "2026-07-16", "kind": "social" }
+      ]
+    },
+    "E_context": {
+      "note": "Context/caption reframing is the core finding: hypothetical presented as literal.",
+      "expected_changes": [
+        { "dimension": "date", "original": "2019-05-01", "current": "2026-07-16" },
+        { "dimension": "event", "original": "2019 interview on Mueller investigation", "current": "2026 election discourse" },
+        { "dimension": "caption", "original": "Hypothetical 'what if' quote", "current": "'Open Plea To China'" },
+        { "dimension": "narrative_context", "original": "Mocking Mueller, hypothetical framing", "current": "Literal appeal presented as fact" }
+      ]
+    },
+    "F_verify": {
+      "note": "Evidence grouped by strength.",
+      "expected_evidence": {
+        "primary": ["Lead Stories fact-check"],
+        "supporting": ["Original interview video"],
+        "conflicting": ["No credible source reports Clinton made a literal appeal to China"]
+      }
+    },
+    "G_result": {
+      "expected_assessment": "misleading_context",
+      "expected_label": "Misleading Context",
+      "expected_summary": "The quote is real but was a hypothetical rhetorical question; presenting it as a literal 'open plea to China' is misleading."
+    }
+  }
+}

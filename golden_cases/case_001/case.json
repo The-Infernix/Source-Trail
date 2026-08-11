@@ -1,0 +1,145 @@
+{
+  "$comment": "Golden Test Case #1 for SourceTrail. An authentic Reuters news photo (2014 Oso mudslide rescue dog 'Tryon') reused in Feb 2023 as a hero dog that 'saved 10 lives' in the Turkey-Syria earthquake. Verified by Reuters, AP, AFP, Lead Stories and NewsMobile fact-checks.",
+
+  "id": "case_001",
+  "title": "Tryon the rescue dog — 2014 Oso mudslide photo reused for the 2023 Turkey-Syria earthquake",
+  "type": "misleading_context",
+  "tags": ["image", "social-media", "rescue-dog", "disaster", "false-context"],
+  "status": "verified",
+  "verified_by": [
+    "Reuters Fact Check",
+    "AP Fact Check",
+    "AFP Fact Check",
+    "Lead Stories",
+    "NewsMobile"
+  ],
+
+  "input": {
+    "media_type": "image",
+    "claim": "This rescue dog worked all night and saved 10 lives in the Turkey earthquake.",
+    "media_url": "https://pictures.reuters.com/archive/USA-MUDSLIDE-WASHINGTONSTATE-GM1EA3V0CJ301.html",
+    "platform": ["Facebook", "X (Twitter)"],
+    "claimed_date": "2023-02-06"
+  },
+
+  "expected": {
+    "assessment": "misleading_context",
+
+    "original": {
+      "date": "2014-03-30",
+      "source": "Reuters Pictures",
+      "photographer": "Rick Wilking (Reuters)",
+      "location": "Oso, Washington, United States",
+      "event": "Oso (SR 530) mudslide",
+      "caption": "Tryon the rescue dog waits to go through the decontamination area at the mudslide after searching for victims in Oso, Washington March 30, 2014.",
+      "context": "Rescue and recovery operations after the Oso, Washington mudslide of March 22, 2014 (43 people killed)."
+    },
+
+    "current": {
+      "date": "2023-02-06",
+      "source": "Viral Facebook / X posts",
+      "location": "Turkey and Syria",
+      "event": "2023 Turkey-Syria earthquake (magnitude 7.8)",
+      "caption": "This hero dog worked all night and saved 10 lives.",
+      "context": "Search-and-rescue response to the February 6, 2023 Turkey-Syria earthquake."
+    },
+
+    "changes": ["date", "location", "event", "caption"],
+
+    "claim_discrepancy": "Same authentic media, re-assigned to a different event, date and location.",
+    "summary": "The media is authentic (a Reuters photo from the 2014 Oso mudslide), but the current claim attaches it to the 2023 Turkey-Syria earthquake. False context, not a fabricated image."
+  },
+
+  "evidence": [
+    {
+      "type": "primary",
+      "source": "Reuters Fact Check",
+      "date": "2023-02-13",
+      "url": "https://www.reuters.com/article/fact-check/images-of-two-rescue-dogs-pre-date-2023-turkey-syria-earthquakes-idUSL1N34T10A/",
+      "supports": "Reverse image search shows the muddy-dog photo was captured in March 2014; it shows a rescue dog that searched for victims after the mudslide in Oso, Washington."
+    },
+    {
+      "type": "primary",
+      "source": "AP Fact Check",
+      "date": "2023-02-09",
+      "url": "https://apnews.com/article/fact-check-rescue-dog-turkey-earthquake-615894175881",
+      "supports": "The image was taken in 2014 by a Reuters photographer after a deadly mudslide near Oso, Washington — not during the 2023 earthquake."
+    },
+    {
+      "type": "supporting",
+      "source": "AFP Fact Check",
+      "date": "2023-02-09",
+      "url": "https://factcheck.afp.com/doc.afp.com.338W4BA",
+      "supports": "The dog pictured covered in mud is not a rescue animal from the February 2023 earthquake; it is an old US image."
+    },
+    {
+      "type": "supporting",
+      "source": "Lead Stories",
+      "date": "2023-02-08",
+      "url": "https://leadstories.com/hoax-alert/2023/02/fact-check-this-picture-of-dog-rescuing-people-does-not-show-turkey-after-february-6-2023-earthquake.html",
+      "supports": "Identifies the original Reuters Pictures caption naming the dog 'Tryon' at the Oso, Washington mudslide on March 30, 2014."
+    },
+    {
+      "type": "supporting",
+      "source": "NewsMobile Fact Check",
+      "date": "2023-02-14",
+      "url": "https://www.newsmobile.in/nm-fact-checker/fact-check-post-of-a-rescue-dog-from-2014-washington-landslide-falsely-linked-to-turkey-earthquake/",
+      "supports": "Reverse-image search matches the viral picture to the Reuters image dated March 30, 2014 of rescue dog 'Tryon'."
+    }
+  ],
+
+  "engine_phases": {
+    "A_input": {
+      "note": "User submits the viral image or the claim text.",
+      "type": "image"
+    },
+    "B_claim_extraction": {
+      "claim": "A rescue dog saved 10 lives in the Turkey earthquake.",
+      "entities": ["rescue dog", "Turkey", "earthquake", "10 lives"],
+      "date": "2023-02-06",
+      "location": "Turkey",
+      "event": "Turkey earthquake",
+      "claim_type": "event_attribution"
+    },
+    "C_source_discovery": {
+      "note": "Reverse-image search of the dog photo should surface Reuters Pictures (2014) as the earliest appearance.",
+      "expected_findings": [
+        "Reuters Pictures archive entry (GM1EA3V0CJ301, 2014-03-30)",
+        "Oso, Washington mudslide coverage (2014)",
+        "AP, AFP, Lead Stories fact-checks naming the 2014 origin"
+      ]
+    },
+    "D_trace": {
+      "note": "Provenance chain: Reuters photograph (2014) -> reposted -> viral Turkey earthquake post (2023).",
+      "expected_chain": [
+        { "node": "Original Reuters photograph", "date": "2014-03-30", "kind": "origin" },
+        { "node": "Oso mudslide news coverage", "date": "2014-03/04", "kind": "article" },
+        { "node": "Viral Facebook/X post", "date": "2023-02-06+", "kind": "social" }
+      ]
+    },
+    "E_context": {
+      "note": "Compare original context vs current context; every dimension changed.",
+      "expected_changes": [
+        { "dimension": "date", "original": "2014-03-30", "current": "2023-02-06" },
+        { "dimension": "location", "original": "Oso, Washington, USA", "current": "Turkey/Syria" },
+        { "dimension": "event", "original": "Oso mudslide", "current": "Turkey-Syria earthquake" },
+        { "dimension": "caption", "original": "decontamination area after searching", "current": "worked all night and saved 10 lives" }
+      ]
+    },
+    "F_verify": {
+      "note": "Evidence grouped by strength.",
+      "expected_evidence": {
+        "primary": ["Reuters fact-check", "AP fact-check"],
+        "supporting": ["AFP fact-check", "Lead Stories", "NewsMobile"],
+        "conflicting": [
+          "No credible reporting that this dog was in Turkey in 2023"
+        ]
+      }
+    },
+    "G_result": {
+      "expected_assessment": "misleading_context",
+      "expected_label": "Misleading Context",
+      "expected_summary": "The media is authentic, but the claim is misleading: the photo is from the 2014 Oso mudslide, not the 2023 Turkey-Syria earthquake."
+    }
+  }
+}

@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Personal / non-source artifacts (kept out of the repo)
+session-*.md
+*.xlsx
+
+# OS
+Thumbs.db
+Desktop.ini

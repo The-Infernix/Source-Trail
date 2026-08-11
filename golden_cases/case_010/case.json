@@ -1,0 +1,127 @@
+{
+  "$comment": "Golden Test Case #10 for SourceTrail (v0.2, evidence locked 2026-08-11). NEGATIVE CONTROL (image): benign/legitimate reuse. The photo of Lionel Messi bathing baby Lamine Yamal (Joan Monfort, Camp Nou dressing room, December 2007; 2008 UNICEF/Fundacio Barcelona FC/Sport charity calendar) is authentic, and every viral reuse — Yamal's father Mounir Nasraoui's July 2024 Instagram post 'El comienzo de dos leyendas' and the July 2026 World Cup-final resurfacing — captions it accurately. The engine must NOT produce a misleading-context finding (expected context_valid). NOTE: scoring requires the benign/zero-findings mode in F_verify. Anchors verified 2026-08-11: Lead Stories (2026-07-16, verdict True!), Reuters via Yahoo Sports (2026-07-17), AP (2024-07-09), The Guardian (2024-07-09), BBC News (2024-07-10). media_url locked to the Wikimedia Commons file of the original 2007 photo.",
+
+  "id": "case_010",
+  "title": "Benign reuse of an authentic image (negative control)",
+  "type": "context_valid",
+  "tags": ["image", "negative-control", "benign-reuse"],
+  "status": "verified",
+  "verified_by": ["Lead Stories", "Reuters", "Associated Press", "The Guardian", "BBC News"],
+
+  "input": {
+    "media_type": "image",
+    "claim": "This 2007 photo shows Lionel Messi bathing a baby Lamine Yamal during a UNICEF charity calendar photoshoot at Camp Nou, Barcelona.",
+    "media_url": "https://upload.wikimedia.org/wikipedia/en/e/eb/MessiLamineYamal2007.png",
+    "platform": ["Instagram", "X (Twitter)", "News"],
+    "claimed_date": "2026-07 (resurfaced ahead of the 2026 World Cup Final; first went viral July 2024)"
+  },
+
+  "expected": {
+    "assessment": "context_valid",
+
+    "original": {
+      "date": "2007-12",
+      "source": "Charity photo shoot by freelance photographer Joan Monfort (distributed by AP as 'Joan Monfort/AP'); 2008 fundraising calendar by Sport, FC Barcelona Foundation and UNICEF",
+      "photographer": "Joan Monfort",
+      "location": "Visitors' dressing room, Camp Nou stadium, Barcelona, Spain",
+      "event": "2008 charity calendar photoshoot pairing FC Barcelona players with children; Messi bathed a six-month-old Lamine Yamal (Messi's photos appeared in the January 2008 edition)",
+      "caption": "20-year-old Lionel Messi bathing six-month-old Lamine Yamal, December 2007, Camp Nou dressing room, Barcelona",
+      "context": "The photograph is authentic: it originated in a December 2007 charity calendar session (50% of sales to UNICEF children's-rights projects). It remained largely obscure until July 2024."
+    },
+
+    "current": {
+      "date": "2026-07 (resurfaced ahead of the 2026 FIFA World Cup Final between Argentina and Spain on 2026-07-19)",
+      "source": "Viral X/Instagram posts and news coverage; the 2024 viral origin was an Instagram post by Yamal's father Mounir Nasraoui captioned 'El comienzo de dos leyendas' ('The beginning of two legends')",
+      "location": null,
+      "event": "2026 World Cup-final 'full circle' coverage and viral re-sharing",
+      "caption": "Lionel Messi bathing baby Lamine Yamal in 2007 — UNICEF charity calendar photoshoot",
+      "context": "The reuse is accurate: the photo genuinely shows Messi bathing baby Yamal in December 2007 for the UNICEF charity calendar. Nothing is misrepresented."
+    },
+
+    "changes": [],
+
+    "claim_discrepancy": "None — the image's context is preserved and correctly presented.",
+    "summary": "Benign reuse: the authentic image is used with a correct context. Not misleading."
+  },
+
+  "evidence": [
+    {
+      "type": "primary",
+      "source": "Lead Stories",
+      "date": "2026-07-16",
+      "url": "https://leadstories.com/hoax-alert/2026/07/fact-check-real-photos-show-lionel-messi-bathing-lamine-yamal-as-a-baby-in-2007-photoshoot-for-charity-findraising-calendar.html",
+      "supports": "Verdict 'True!': the photos are real and show Messi bathing a five-month-old Lamine Yamal in December 2007, a charity calendar photoshoot by Joan Monfort, published in a 2008 calendar by Barcelona's club foundation and Diario Sport for UNICEF."
+    },
+    {
+      "type": "primary",
+      "source": "Reuters (fact check, via Yahoo Sports)",
+      "date": "2026-07-17",
+      "url": "https://uk.sports.yahoo.com/news/fact-check-photo-shows-messi-191800627.html",
+      "supports": "The photographs are authentic and indeed show Messi bathing a baby Yamal; UNICEF organized the 2007 photoshoot as part of a fundraiser shot by freelance photographer Joan Monfort."
+    },
+    {
+      "type": "supporting",
+      "source": "Associated Press",
+      "date": "2024-07-09",
+      "url": "https://apnews.com/article/messi-yamal-euro-photo-59f929c17bc0994134e7b63facd0ea0e",
+      "supports": "AP (Emilio Morenatti): photo of a young Lionel Messi with Lamine Yamal as a baby resurfaces after almost 17 years; confirms the photo's authenticity and origin."
+    },
+    {
+      "type": "supporting",
+      "source": "The Guardian",
+      "date": "2024-07-09",
+      "url": "https://www.theguardian.com/football/article/2024/jul/09/lionel-messi-lamine-yamal-baby-photos-spain",
+      "supports": "'The beginning of two legends': Messi photos with baby Lamine Yamal go viral — documents the July 2024 resurfacing and its accurate framing."
+    },
+    {
+      "type": "supporting",
+      "source": "BBC News",
+      "date": "2024-07-10",
+      "url": "https://www.bbc.com/news/articles/c7206gj5w28o",
+      "supports": "'Beginning of two legends': Photos of Messi and baby Lamine Yamal resurface — confirms the photos are real and correctly identified."
+    }
+  ],
+
+  "engine_phases": {
+    "A_input": {
+      "note": "User submits the image (or the viral post's claim text).",
+      "type": "image"
+    },
+    "B_claim_extraction": {
+      "claim": "This 2007 photo shows Lionel Messi bathing a baby Lamine Yamal during a UNICEF charity calendar photoshoot at Camp Nou, Barcelona.",
+      "entities": ["Lionel Messi", "Lamine Yamal", "UNICEF", "FC Barcelona", "Camp Nou"],
+      "date": "2007-12",
+      "location": "Barcelona, Spain",
+      "event": "2008 UNICEF charity calendar photoshoot",
+      "claim_type": "event_attribution"
+    },
+    "C_source_discovery": {
+      "note": "Reverse-image search should surface the original 2007 Joan Monfort/AP photo and the coverage confirming it (Guardian, BBC, AP, Lead Stories, Reuters)."
+    },
+    "D_trace": {
+      "note": "Provenance chain: 2007 photoshoot -> July 2024 Instagram resurfacing -> July 2026 World Cup-final viral wave; context consistent throughout.",
+      "expected_chain": [
+        { "node": "Joan Monfort / AP photo shoot, Camp Nou dressing room", "date": "2007-12", "kind": "origin" },
+        { "node": "Yamal's father reposts the photo ('El comienzo de dos leyendas')", "date": "2024-07", "kind": "social" },
+        { "node": "Viral 2026 World Cup-final resurfacing + fact-checks (Lead Stories 2026-07-16, Reuters 2026-07-17)", "date": "2026-07", "kind": "article" }
+      ]
+    },
+    "E_context": {
+      "note": "Expect context-consistent reuse; benign mode must tolerate zero changed dimensions.",
+      "expected_changes": []
+    },
+    "F_verify": {
+      "note": "Benign/zero-findings mode REQUIRED. The engine should produce no misleading finding here; the anchors confirm the context is valid.",
+      "expected_evidence": {
+        "primary": ["Lead Stories fact-check (2026-07-16, True!)", "Reuters fact-check (2026-07-17)"],
+        "supporting": ["AP (2024-07-09)", "The Guardian (2024-07-09)", "BBC News (2024-07-10)"],
+        "conflicting": ["No credible source disputes the photo or its context"]
+      }
+    },
+    "G_result": {
+      "expected_assessment": "context_valid",
+      "expected_label": "Context Valid",
+      "expected_summary": "The image is authentic (December 2007 UNICEF charity calendar shoot) and every reuse captions it accurately; no misleading-context finding."
+    }
+  }
+}

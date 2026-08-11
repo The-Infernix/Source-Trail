@@ -1,0 +1,111 @@
+{
+  "$comment": "Golden Test Case #7 for SourceTrail (v0.2, evidence locked 2026-08-11). Crop-changes-meaning manipulation: a July 14, 2026 X post claimed referee Ismail Elfath was the only official at the 2026 World Cup who 'asked for a photo' with Messi, attaching a cropped photo. The image is a cropped version of a standard pre-match group photo (referees + both team captains) from the Argentina-France 2022 World Cup Final (December 18, 2022, Lusail). The crop removed France captain Hugo Lloris and other officials, isolating Messi and Elfath to imply a personal interaction. Anchors verified 2026-08-11: Lead Stories (2026-07-15, verdict 'Cropped Image'), Getty Images original (1450682119). NOTE (engine): this is a real hard crop that removes multiple subjects; keep within the 12-bit dHash tolerance or document why the image match must still fire (see v0.2 design note on crop tolerance).",
+
+  "id": "case_007",
+  "title": "Cropped 2022 World Cup Final photo shown as Elfath 'asking Messi for a photo'",
+  "type": "misleading_context",
+  "tags": ["image", "social-media", "crop", "false-context"],
+  "status": "verified",
+  "verified_by": ["Lead Stories"],
+
+  "input": {
+    "media_type": "image",
+    "claim": "\"So only one referee at this World Cup has asked for a photo with Lionel Messi at the end of a game, and that referee is the one FIFA chose to appoint for a World Cup semifinal.\"",
+    "media_url": "https://leadstories.com/image%20-%202026-07-15T120058.681.png",
+    "platform": ["X (Twitter)"],
+    "claimed_date": "2026-07-14"
+  },
+
+  "expected": {
+    "assessment": "misleading_context",
+
+    "original": {
+      "date": "2022-12-18",
+      "source": "Getty Images — 'Argentina v France: Final - FIFA World Cup Qatar 2022' (photo ID 1450682119)",
+      "photographer": null,
+      "location": "Lusail Stadium, Lusail City, Qatar",
+      "event": "FIFA World Cup Qatar 2022 Final (Argentina vs France)",
+      "caption": "Referees and team captains from L-R: Tomasz Listkiewicz, Lionel Messi, Ismail Elfath, Szymon Marciniak, Hugo Lloris, Pawel Sokolnicki before the FIFA World Cup Qatar 2022 Final on December 18, 2022.",
+      "context": "A standard pre-match group photograph of the match officials and both team captains, a routine documentation practice for international football."
+    },
+
+    "current": {
+      "date": "2026-07-14",
+      "source": "Viral X post by @TheFootyFeed",
+      "location": "Lusail City, Qatar (photo); 2026 World Cup discourse",
+      "event": "2026 FIFA World Cup semi-final (Argentina vs England)",
+      "caption": "Only one referee at this World Cup has asked for a photo with Lionel Messi at the end of a game — Ismail Elfath.",
+      "context": "The cropped photo is presented as evidence that Elfath asked Messi for a photo during the 2026 tournament, implying an unusual personal interaction."
+    },
+
+    "changes": ["date", "event", "caption", "context"],
+
+    "claim_discrepancy": "The image is authentic but digitally cropped: the crop removed France captain Hugo Lloris and other officials from a 2022 pre-match group photo, changing what the image appears to show.",
+    "summary": "The photo is real but was cropped to remove the qualifying context (Lloris and the officials); it does not show Elfath asking Messi for a photo in 2026."
+  },
+
+  "evidence": [
+    {
+      "type": "primary",
+      "source": "Lead Stories",
+      "date": "2026-07-15",
+      "url": "https://leadstories.com/hoax-alert/2026/07/fact-check-old-altered-photo-does-not-show-elfath-asking-for-a-photo-with-messi.html",
+      "supports": "Verdict 'Cropped Image': the photo was cropped to remove the opposing team captain (Hugo Lloris), who was posing with Messi and the referees for a standard pre-match shot; the image is from December 18, 2022, not 2026."
+    },
+    {
+      "type": "supporting",
+      "source": "Getty Images (original photograph)",
+      "date": "2022-12-18",
+      "url": "https://www.gettyimages.co.uk/detail/news-photo/referees-and-team-captains-from-l-r-tomasz-listkiewicz-news-photo/1450682119",
+      "supports": "The full-size uncropped photograph shows six people (Listkiewicz, Messi, Elfath, Marciniak, Lloris, Sokolnicki) in a routine pre-match lineup before the 2022 World Cup Final."
+    }
+  ],
+
+  "engine_phases": {
+    "A_input": {
+      "note": "User submits the cropped image or claim text.",
+      "type": "image"
+    },
+    "B_claim_extraction": {
+      "claim": "Only one referee at this World Cup asked for a photo with Lionel Messi, and it was Elfath, appointed for a semifinal.",
+      "entities": ["Lionel Messi", "Ismail Elfath", "referee", "World Cup"],
+      "date": "2026-07-14",
+      "location": "United States (2026 World Cup)",
+      "event": "2026 FIFA World Cup",
+      "claim_type": "event_attribution"
+    },
+    "C_source_discovery": {
+      "note": "Reverse-image search of the cropped frame should surface the full Getty Images pre-match photo (December 18, 2022)."
+    },
+    "D_trace": {
+      "note": "Provenance chain: Getty pre-match photo (2022) -> cropped -> viral 2026 post.",
+      "expected_chain": [
+        { "node": "Getty pre-match group photograph", "date": "2022-12-18", "kind": "origin" },
+        { "node": "2022 World Cup Final coverage", "date": "2022-12", "kind": "article" },
+        { "node": "Viral cropped X post", "date": "2026-07-14", "kind": "social" }
+      ]
+    },
+    "E_context": {
+      "note": "Caption/context reframing via crop is the core finding.",
+      "expected_changes": [
+        { "dimension": "date", "original": "2022-12-18", "current": "2026-07-14" },
+        { "dimension": "event", "original": "2022 World Cup Final pre-match lineup", "current": "2026 World Cup semi-final claim" },
+        { "dimension": "caption", "original": "Group pre-match photo (6 people)", "current": "Elfath 'asking Messi for a photo'" },
+        { "dimension": "narrative_context", "original": "Routine officials/captains documentation", "current": "Unusual personal request implied" }
+      ]
+    },
+    "F_verify": {
+      "note": "Evidence grouped by strength.",
+      "expected_evidence": {
+        "primary": ["Lead Stories fact-check"],
+        "supporting": ["Getty Images original caption"],
+        "conflicting": ["No credible source reports Elfath asked Messi for a photo"]
+      }
+    },
+    "G_result": {
+      "expected_assessment": "misleading_context",
+      "expected_label": "Misleading Context",
+      "expected_summary": "The photo is authentic but cropped; the crop removed the context (Lloris and officials) that changes its meaning."
+    }
+  }
+}

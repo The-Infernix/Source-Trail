@@ -1,0 +1,23 @@
+{
+  "case_id": "case_001",
+  "asset": "current",
+
+  "claim": {
+    "text": "This rescue dog worked all night and saved 10 lives in the Turkey earthquake.",
+    "variants": [
+      "This dog worked all night last night and saved 10 lives in Turkey.",
+      "This dog hero who worked the whole night and saved 10 lives in Turkey."
+    ],
+    "platforms": ["Facebook", "X (Twitter)", "WhatsApp"],
+    "spread_window": "2023-02-06 onward",
+    "trigger_event": "7.8-magnitude Turkey-Syria earthquake, February 6, 2023"
+  },
+
+  "media_used": {
+    "kind": "photograph",
+    "note": "Identical image to the Reuters photograph of Tryon (2014-03-30). Re-captioned with a different event, date and location.",
+    "source_of_reuse": "Reposted from prior social media circulation; reverse-image search matches the Reuters archive image."
+  },
+
+  "why_it_is_the_current_context": "The post presents the photo as evidence of rescue efforts during the 2023 earthquake, changing the event, date and location. This is the 'current context' SourceTrail should compare against the original."
+}

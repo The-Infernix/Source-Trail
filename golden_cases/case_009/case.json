@@ -1,0 +1,131 @@
+{
+  "$comment": "Golden Test Case #9 for SourceTrail (v0.2, evidence locked 2026-08-11). Fabricated-attribution (misleading_attribution) text case: a viral quote meme (Aug-Sep 2020) attributes real words to Nelson Mandela. The words were actually written by Mohamad Safa (Lebanese diplomat/human rights activist; at the time executive director of Patriotic Vision, Lebanon) and first posted to Facebook (2020-08-06) and Twitter (2020-08-07). Anchors verified 2026-08-11: Reuters (2020-10-12, verdict False), AFP (2020-10-20), Africa Check (2020-09-16), Snopes (2020-09-09), plus Safa's original Facebook post (2020-08-06).",
+
+  "id": "case_009",
+  "title": "Mandela 'divided world' quote — real words, fabricated attribution",
+  "type": "misleading_attribution",
+  "tags": ["text", "quote", "social-media", "false-attribution"],
+  "status": "verified",
+  "verified_by": ["Reuters", "AFP", "Africa Check", "Snopes"],
+
+  "input": {
+    "media_type": "text",
+    "claim": "'Our world is not divided by race, color, gender, or religion. Our world is divided into wise people and fools. And fools divide themselves by race, color, gender, or religion.' — Nelson Mandela",
+    "media_url": null,
+    "platform": ["X (Twitter)", "Facebook", "Instagram"],
+    "claimed_date": "2020-08 to 2020-09 (viral meme wave)"
+  },
+
+  "expected": {
+    "assessment": "misleading_attribution",
+
+    "original": {
+      "date": "2020-08-06 (Facebook); 2020-08-07 (Twitter)",
+      "source": "Original words by Mohamad Safa — Facebook post, then tweet (Safa later reiterated his authorship on 2020-09-06 as the misattribution spread)",
+      "photographer": null,
+      "location": "Lebanon (online post by a Lebanese diplomat/human-rights activist)",
+      "event": "Safa's personal reflections on racial, social and religious divisions",
+      "caption": "'Our world is not divided by race, color, gender, or religion. Our world is divided into wise people and fools. And fools divide themselves by race, color, gender, or religion.' — Mohamad Safa, in his own words",
+      "context": "The words are genuine but were written by Mohamad Safa, not by Nelson Mandela; no record of the quote exists in Mandela's works, speeches or the news record."
+    },
+
+    "current": {
+      "date": "2020-08 to 2020-09 (viral meme wave)",
+      "source": "Viral meme/post on Facebook, X (Twitter) and Instagram featuring a photo of Nelson Mandela",
+      "location": null,
+      "event": "Viral quote meme attributing the words to Nelson Mandela",
+      "caption": "'Our world is not divided by race, color, gender, or religion...' — Nelson Mandela",
+      "context": "The meme presents the quote as Mandela's, lending it his moral authority; the attribution is fabricated."
+    },
+
+    "changes": ["attribution", "caption", "date", "context"],
+
+    "claim_discrepancy": "The quote is real, but its author is Mohamad Safa, not Nelson Mandela; the attribution is false.",
+    "summary": "Genuine words by Mohamad Safa (2020) presented as a Nelson Mandela quote in a viral meme; Mandela never said them."
+  },
+
+  "evidence": [
+    {
+      "type": "primary",
+      "source": "Reuters Fact Check",
+      "date": "2020-10-12",
+      "url": "https://www.reuters.com/article/world/fact-check-quote-on-a-divided-world-misattributed-to-nelson-mandela-idUSKBN26X1W6",
+      "supports": "Verdict 'False': the quote on a divided world came from human rights activist Mohamad Safa, not from Nelson Mandela."
+    },
+    {
+      "type": "primary",
+      "source": "AFP Fact Check",
+      "date": "2020-10-20",
+      "url": "https://factcheck.afp.com/reflections-racial-divisions-were-tweeted-un-official-wrongly-attributed-nelson-mandela",
+      "supports": "The quote about divisions in society was wrongly attributed to Mandela; AFP traced it to a tweet first shared on August 7, 2020 by Mohamad Safa, a UN official."
+    },
+    {
+      "type": "supporting",
+      "source": "Africa Check",
+      "date": "2020-09-16",
+      "url": "https://africacheck.org/fact-checks/meta-programme-fact-checks/our-world-divided-quote-not-nelson-mandela-leader-expressed",
+      "supports": "'Our world divided' quote not by Nelson Mandela; an online search traces the quote to a tweet on the verified account of Mohamad Safa, executive director of Patriotic Vision, an NGO in Lebanon."
+    },
+    {
+      "type": "supporting",
+      "source": "Snopes",
+      "date": "2020-09-09",
+      "url": "https://www.snopes.com/fact-check/quote-nelson-mandela/",
+      "supports": "'Is This a Real Quote by Nelson Mandela?' — finds the quote was misattributed to Mandela."
+    },
+    {
+      "type": "supporting",
+      "source": "Mohamad Safa — original Facebook post",
+      "date": "2020-08-06",
+      "url": "https://www.facebook.com/mhdksafa/posts/our-world-is-not-divided-by-race-color-gender-or-religion-our-world-is-divided-i/693435314568397/",
+      "supports": "Origin of the words: Safa's own post; commenters note the quote began being attributed to Mandela and that the only reference to the exact quote is Safa on Twitter and Facebook."
+    }
+  ],
+
+  "engine_phases": {
+    "A_input": {
+      "note": "User submits the text quote meme as circulated.",
+      "type": "text"
+    },
+    "B_claim_extraction": {
+      "claim": "Nelson Mandela said: 'Our world is not divided by race, color, gender, or religion. Our world is divided into wise people and fools. And fools divide themselves by race, color, gender, or religion.'",
+      "entities": ["Nelson Mandela"],
+      "date": "2020-09",
+      "location": null,
+      "event": "Viral quote meme attributed to Nelson Mandela",
+      "claim_type": "quote_attribution"
+    },
+    "C_source_discovery": {
+      "note": "Quote search should surface the true author (Mohamad Safa) and the multiple fact-checks on the false attribution: Snopes (2020-09-09), Africa Check (2020-09-16), Reuters (2020-10-12), AFP (2020-10-20)."
+    },
+    "D_trace": {
+      "note": "Provenance chain: Safa's original post (2020-08) -> viral misattributed meme (Aug-Sep 2020) -> fact-check coverage (Sep-Oct 2020).",
+      "expected_chain": [
+        { "node": "Mohamad Safa's original Facebook post", "date": "2020-08-06", "kind": "origin" },
+        { "node": "Viral meme attributing the quote to Nelson Mandela", "date": "2020-08 to 2020-09", "kind": "social" },
+        { "node": "Fact-check coverage (Snopes / Africa Check / Reuters / AFP)", "date": "2020-09 to 2020-10", "kind": "article" }
+      ]
+    },
+    "E_context": {
+      "note": "Attribution is the core dimension: real words by Safa presented as Mandela.",
+      "expected_changes": [
+        { "dimension": "attribution", "original": "Mohamad Safa", "current": "Nelson Mandela" },
+        { "dimension": "caption", "original": "Safa's own words on divisions", "current": "Presented as a Mandela quote" },
+        { "dimension": "narrative_context", "original": "Safa's personal reflections, 2020", "current": "Viral meme invoking Mandela's authority" }
+      ]
+    },
+    "F_verify": {
+      "note": "Evidence grouped by strength.",
+      "expected_evidence": {
+        "primary": ["Reuters fact-check (2020-10-12)", "AFP fact-check (2020-10-20)"],
+        "supporting": ["Snopes (2020-09-09)", "Africa Check (2020-09-16)", "Safa's original Facebook post (2020-08-06)"],
+        "conflicting": ["No record exists of Mandela saying the words"]
+      }
+    },
+    "G_result": {
+      "expected_assessment": "misleading_attribution",
+      "expected_label": "Misleading Attribution",
+      "expected_summary": "The quote is real but was written by Mohamad Safa; attributing it to Nelson Mandela is a fabricated attribution."
+    }
+  }
+}

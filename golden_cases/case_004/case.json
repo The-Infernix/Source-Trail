@@ -1,0 +1,118 @@
+{
+  "$comment": "Golden Test Case #4 for SourceTrail (v0.2, evidence locked 2026-08-11). Wrong-date manipulation: an old photo of flooded streets in Xiamen (Fujian, China) after Typhoon Megi (Sept 28, 2016) was shared in June 2024 as fresh imagery of the southern China floods. Anchors verified 2026-08-11: AFP 34YV3HB (establishes Xiamen/Typhoon Megi origin); China Daily + Liberty Times (2016 coverage). Status remains 'designed': media/evidence are locked but the engine has not yet been validated on this case.",
+
+  "id": "case_004",
+  "title": "Old Xiamen Typhoon Megi photo shown as 2024 flooding",
+  "type": "misleading_context",
+  "tags": ["image", "social-media", "flood", "wrong-date"],
+  "status": "verified",
+  "verified_by": ["AFP Fact Check"],
+
+  "input": {
+    "media_type": "image",
+    "claim": "China's Guangxi province is experiencing severe flooding due to heavy rain.",
+    "media_url": "https://factcheck.afp.com/sites/default/files/medias/factchecking/g2/2024-06/75ec3f8dfa3dd59ee2d4a87d785cce181c36d242.jpeg",
+    "platform": ["Facebook"],
+    "claimed_date": "2024-06-25"
+  },
+
+  "expected": {
+    "assessment": "misleading_context",
+
+    "original": {
+      "date": "2016-09-28",
+      "source": "AFP archives / China Daily / Liberty Times",
+      "photographer": null,
+      "location": "Xiamen, Fujian province, China",
+      "event": "Typhoon Megi (2016)",
+      "caption": "Streets submerged in floodwaters brought by Typhoon Megi in Xiamen.",
+      "context": "Photo of flooded streets in Xiamen city after Typhoon Megi hit the Chinese mainland on September 28, 2016."
+    },
+
+    "current": {
+      "date": "2024-06-25",
+      "source": "Viral Facebook posts",
+      "location": "Guangxi province, China",
+      "event": "June 2024 southern China floods",
+      "caption": "China's Guangxi province is experiencing severe flooding.",
+      "context": "Presented as fresh imagery of the June 2024 heavy rains and flooding in southern China."
+    },
+
+    "changes": ["date", "location", "event", "caption"],
+
+    "claim_discrepancy": "Authentic flood photo, but from Xiamen in 2016 (Typhoon Megi), shown as 2024 damage in southern China.",
+    "summary": "The image is real but from 2016; it does not show the 2024 floods. False date/context."
+  },
+
+  "evidence": [
+    {
+      "type": "primary",
+      "source": "AFP Fact Check",
+      "date": "2024-06-26",
+      "url": "https://factcheck.afp.com/doc.afp.com.34YV3HB",
+      "supports": "The photo shared as 2024 southern China flooding shows streets submerged in Xiamen city after Typhoon Megi hit on September 28, 2016."
+    },
+    {
+      "type": "supporting",
+      "source": "China Daily",
+      "date": "2016-09-28",
+      "url": "https://cn.chinadaily.com.cn/2016-09/28/content_26923198.htm",
+      "supports": "Published flood imagery of Fujian after Typhoon Megi made landfall on September 28, 2016."
+    },
+    {
+      "type": "supporting",
+      "source": "Liberty Times",
+      "date": "2016-09-29",
+      "url": "https://news.ltn.com.tw/news/world/breakingnews/1840129",
+      "supports": "Reports Typhoon Megi hitting Fujian on September 28, 2016 with heavy rain and severe flooding."
+    }
+  ],
+
+  "engine_phases": {
+    "A_input": {
+      "note": "User submits the viral image or claim text.",
+      "type": "image"
+    },
+    "B_claim_extraction": {
+      "claim": "China's Guangxi province is experiencing severe flooding due to heavy rain.",
+      "entities": ["China", "Guangxi", "flood", "rain"],
+      "date": "2024-06-25",
+      "location": "China",
+      "event": "flood",
+      "claim_type": "event_attribution"
+    },
+    "C_source_discovery": {
+      "note": "Reverse-image search should surface the Xiamen (Typhoon Megi, September 2016) flood photo as origin."
+    },
+    "D_trace": {
+      "note": "Provenance chain: Xiamen 2016 flood photo -> reposted -> viral 2024 southern-China flood post.",
+      "expected_chain": [
+        { "node": "Xiamen Typhoon Megi flood photograph", "date": "2016-09-28", "kind": "origin" },
+        { "node": "Typhoon Megi coverage", "date": "2016-09", "kind": "article" },
+        { "node": "Viral 2024 southern-China flood post", "date": "2024-06-25+", "kind": "social" }
+      ]
+    },
+    "E_context": {
+      "note": "Date mismatch is the core finding.",
+      "expected_changes": [
+        { "dimension": "date", "original": "2016-09-28", "current": "2024-06-25" },
+        { "dimension": "location", "original": "Xiamen, Fujian, China", "current": "Guangxi, China" },
+        { "dimension": "event", "original": "Typhoon Megi (2016)", "current": "June 2024 southern China floods" },
+        { "dimension": "caption", "original": "Xiamen streets submerged in 2016", "current": "Guangxi severe flooding in 2024" }
+      ]
+    },
+    "F_verify": {
+      "note": "Evidence grouped by strength.",
+      "expected_evidence": {
+        "primary": ["AFP fact-check"],
+        "supporting": ["China Daily", "Liberty Times"],
+        "conflicting": ["No credible reporting dating the photo to 2024"]
+      }
+    },
+    "G_result": {
+      "expected_assessment": "misleading_context",
+      "expected_label": "Misleading Context",
+      "expected_summary": "The image is authentic but from Xiamen in 2016; it was not taken during the 2024 floods."
+    }
+  }
+}

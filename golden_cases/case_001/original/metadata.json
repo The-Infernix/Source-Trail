@@ -1,0 +1,24 @@
+{
+  "case_id": "case_001",
+  "asset": "original",
+
+  "media": {
+    "kind": "photograph",
+    "description": "Rescue dog Tryon waiting to go through a decontamination area at the Oso mudslide site, covered in mud.",
+    "archive_url": "https://pictures.reuters.com/archive/USA-MUDSLIDE-WASHINGTONSTATE-GM1EA3V0CJ301.html",
+    "archive_reference": "Reuters Pictures, ref GM1EA3V0CJ301",
+    "rights": "Copyright Reuters. Included here for reference; do not redistribute."
+  },
+
+  "provenance": {
+    "photographer": "Rick Wilking (Reuters)",
+    "date_taken": "2014-03-30",
+    "location": "Oso, Washington, United States",
+    "event": "Oso (SR 530) mudslide, March 22, 2014",
+    "original_caption": "Tryon the rescue dog waits to go through the decontamination area at the mudslide after searching for victims in Oso, Washington March 30, 2014.",
+    "first_published_by": "Reuters Pictures",
+    "event_context": "The Oso mudslide (SR 530 landslide) killed 43 people in Washington state on March 22, 2014. Tryon was a rescue dog involved in victim search operations."
+  },
+
+  "why_it_is_ground_truth": "The photo is authentic photojournalism, the exact date and location are documented in the Reuters archive caption, and five independent fact-check organizations (Reuters, AP, AFP, Lead Stories, NewsMobile) all traced the later viral reuse back to this original."
+}

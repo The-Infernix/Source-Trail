@@ -1,0 +1,125 @@
+{
+  "$comment": "Golden Test Case #6 for SourceTrail (v0.2, evidence locked 2026-08-11). Synthetic/footage-type manipulation: a video-game simulation of two towers collapsing was shared after the June 24, 2026 twin earthquakes (7.2 and 7.5 magnitude) in Venezuela as authentic quake footage. The clip was traced to an earthquake/building-collapse simulation made in the video game 'Teardown', uploaded to YouTube on October 2, 2023. NOTE: the anchored reality (game-sim footage, not a real video from another event) sits between 'misleading_context' and 'misleading_content'; the case keeps the misleading_context classification recorded in the v0.2 design. Anchors verified 2026-08-11: AFP B8QG7GA (2026-07-01), Soch Fact Check (2026-06-30), CyberPeace (2026-06-29), AFP 36HT3YU (pattern, 2024-10-01).",
+
+  "id": "case_006",
+  "title": "Teardown video-game simulation shown as the 2026 Venezuela earthquake",
+  "type": "misleading_context",
+  "tags": ["video", "screenshot", "social-media", "earthquake", "video-game", "simulation"],
+  "status": "verified",
+  "verified_by": ["AFP Fact Check", "Soch Fact Check", "CyberPeace"],
+
+  "input": {
+    "media_type": "screenshot",
+    "claim": "This video shows the earthquake that hit Venezuela.",
+    "media_url": "https://img.youtube.com/vi/w0XTxexH8HM/hqdefault.jpg",
+    "platform": ["Facebook", "X (Twitter)", "TikTok", "Instagram"],
+    "claimed_date": "2026-06-26"
+  },
+
+  "expected": {
+    "assessment": "misleading_context",
+
+    "original": {
+      "date": "2023-10-02",
+      "source": "YouTube — 'The two towers collapse! (Earthquake simulation in Teardown)'",
+      "photographer": null,
+      "location": null,
+      "event": "No real event — Teardown video-game simulation",
+      "caption": "Gameplay footage from the video game 'Teardown' simulating two towers collapsing.",
+      "context": "The clip is an earthquake/building-collapse simulation made in the video game Teardown, uploaded to YouTube on October 2, 2023; it does not record any real earthquake."
+    },
+
+    "current": {
+      "date": "2026-06-26",
+      "source": "Viral social-media posts",
+      "location": "Venezuela",
+      "event": "June 24, 2026 Venezuela earthquakes (7.2 and 7.5 magnitude)",
+      "caption": "This video shows the earthquake that hit Venezuela.",
+      "context": "Presented as authentic footage of the twin earthquakes that struck northern Venezuela on June 24, 2026."
+    },
+
+    "changes": ["date", "location", "event", "caption"],
+
+    "claim_discrepancy": "The footage is a video-game simulation (Teardown), not a recording of any real earthquake, and predates the 2026 quakes by years.",
+    "summary": "The video is not real earthquake footage; it is a Teardown game simulation from 2023. The context is fabricated."
+  },
+
+  "evidence": [
+    {
+      "type": "primary",
+      "source": "AFP Fact Check",
+      "date": "2026-07-01",
+      "url": "https://factcheck.afp.com/doc.afp.com.B8QG7GA",
+      "supports": "A video circulating on social media after the June 24, 2026 Venezuela earthquakes is actually footage from a video game simulation, not real footage."
+    },
+    {
+      "type": "primary",
+      "source": "Soch Fact Check",
+      "date": "2026-06-30",
+      "url": "https://www.sochfactcheck.com/video-does-not-show-buildings-collapsing-amid-recent-earthquake-in-venezuela/",
+      "supports": "Reverse-image search traced the viral two-towers-collapse clip to a YouTube upload of October 2, 2023 titled 'The two towers collapse! (Earthquake simulation in Teardown)'; the clip is old and from a gaming simulation, not the Venezuela quake."
+    },
+    {
+      "type": "supporting",
+      "source": "CyberPeace",
+      "date": "2026-06-29",
+      "url": "https://cyberpeace.org/resources/blogs/factcheck-ai-generated-video-falsely-shared-as-venezuela-earthquake-footage",
+      "supports": "Analysis of the same viral clip found it is not related to the Venezuela earthquakes; AI-detection tools (Sightengine 99%) indicate the footage is synthetic/game-generated."
+    },
+    {
+      "type": "supporting",
+      "source": "AFP Fact Check",
+      "date": "2024-10-01",
+      "url": "https://factcheck.afp.com/doc.afp.com.36HT3YU",
+      "supports": "An animated plane-crash clip was shared as a real air disaster in Brazil — the same simulation-as-footage pattern, confirming this manipulation type is general."
+    }
+  ],
+
+  "engine_phases": {
+    "A_input": {
+      "note": "User submits the video screenshot or claim text.",
+      "type": "screenshot"
+    },
+    "B_claim_extraction": {
+      "claim": "This video shows the earthquake that hit Venezuela.",
+      "entities": ["Venezuela", "earthquake"],
+      "date": "2026-06-26",
+      "location": "Venezuela",
+      "event": "Venezuela earthquake (June 2026)",
+      "claim_type": "event_attribution"
+    },
+    "C_source_discovery": {
+      "note": "Frame search should surface the Teardown game-simulation upload (October 2, 2023) as origin."
+    },
+    "D_trace": {
+      "note": "Provenance chain: Teardown simulation upload (2023) -> reposted -> viral 2026 Venezuela-quake post.",
+      "expected_chain": [
+        { "node": "Teardown game simulation footage", "date": "2023-10-02", "kind": "origin" },
+        { "node": "Soch/CyberPeace analysis of the simulation", "date": "2026-06-29/30", "kind": "article" },
+        { "node": "Viral Venezuela post", "date": "2026-06-26+", "kind": "social" }
+      ]
+    },
+    "E_context": {
+      "note": "Event/location/date/caption reframing is the core finding.",
+      "expected_changes": [
+        { "dimension": "date", "original": "2023-10-02", "current": "2026-06-26" },
+        { "dimension": "location", "original": "None (simulated scene)", "current": "Venezuela" },
+        { "dimension": "event", "original": "Teardown video-game simulation", "current": "June 2026 Venezuela earthquakes" },
+        { "dimension": "caption", "original": "Gameplay simulation footage", "current": "The earthquake that hit Venezuela" }
+      ]
+    },
+    "F_verify": {
+      "note": "Evidence grouped by strength.",
+      "expected_evidence": {
+        "primary": ["AFP fact-check", "Soch Fact Check"],
+        "supporting": ["CyberPeace", "AFP fact-check (animated plane crash pattern)"],
+        "conflicting": ["No credible source identifies the footage as a real recording"]
+      }
+    },
+    "G_result": {
+      "expected_assessment": "misleading_context",
+      "expected_label": "Misleading Context",
+      "expected_summary": "The video is a Teardown video-game simulation from 2023, presented as real June 2026 Venezuela earthquake footage."
+    }
+  }
+}

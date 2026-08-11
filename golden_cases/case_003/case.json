@@ -1,0 +1,118 @@
+{
+  "$comment": "Golden Test Case #3 for SourceTrail (v0.2, evidence locked 2026-08-11). Wrong-event manipulation: CCTV footage of the April 25, 2015 Nepal earthquake (street at Thapathali, Kathmandu) was shared in February 2023 as the moment of the 2023 Turkey earthquake, with the original timestamp blurred. media_url is the poster/frame of the footage that circulated (the original Kantipur TV CCTV upload, per AP: https://www.youtube.com/watch?v=VCvHSBFvQew). Viral post per Full Fact: https://www.facebook.com/watch/?v=1324358551741013. Anchors verified: AP 413293639446, Full Fact (Turkey video actually Nepal footage), AFP 33978YU (dated footage falsely linked to Turkey quake).",
+
+  "id": "case_003",
+  "title": "Old earthquake clips shown as the 2023 Turkey earthquake",
+  "type": "misleading_context",
+  "tags": ["video", "screenshot", "social-media", "earthquake", "wrong-event"],
+  "status": "verified",
+  "verified_by": ["AP Fact Check", "Full Fact", "AFP Fact Check"],
+
+  "input": {
+    "media_type": "screenshot",
+    "claim": "This video shows the moment of the 2023 Turkey earthquake.",
+    "media_url": "https://img.youtube.com/vi/VCvHSBFvQew/hqdefault.jpg",
+    "platform": ["Facebook", "X (Twitter)", "WhatsApp"],
+    "claimed_date": "2023-02-06"
+  },
+
+  "expected": {
+    "assessment": "misleading_context",
+
+    "original": {
+      "date": "2015-04-25",
+      "source": "Nepal earthquake footage",
+      "photographer": null,
+      "location": "Kathmandu, Nepal",
+      "event": "April 2015 Nepal earthquake",
+      "caption": "Footage of shaking during the April 2015 Nepal earthquake.",
+      "context": "Clips recorded during the 2015 Nepal earthquake and a 2018 Trinidad earthquake were re-assembled for a different purpose."
+    },
+
+    "current": {
+      "date": "2023-02-06",
+      "source": "Viral social-media posts",
+      "location": "Turkey",
+      "event": "2023 Turkey earthquake",
+      "caption": "Moment of the 2023 Turkey earthquake",
+      "context": "Presented as newly-captured footage of the February 2023 Turkey earthquake."
+    },
+
+    "changes": ["date", "location", "event", "caption"],
+
+    "claim_discrepancy": "Authentic earthquake footage, but from 2015/2018 events, re-labelled as the 2023 Turkey earthquake.",
+    "summary": "The clips are real but old and from other earthquakes. False context, not fabricated footage."
+  },
+
+  "evidence": [
+    {
+      "type": "primary",
+      "source": "AP Fact Check",
+      "date": "2023-02-01",
+      "url": "https://apnews.com/article/fact-check-video-turkey-earthquake-413293639446",
+      "supports": "Video shown as the 2023 Turkey earthquake actually combines clips from the 2015 Nepal earthquake and a 2018 Trinidad earthquake."
+    },
+    {
+      "type": "primary",
+      "source": "Full Fact",
+      "date": "2023-02-01",
+      "url": "https://fullfact.org/online/Turkey-video-Nepal-earthquake/",
+      "supports": "A video of the Turkey earthquake that went viral actually shows footage from the 2015 Nepal earthquake."
+    },
+    {
+      "type": "supporting",
+      "source": "AFP Fact Check",
+      "date": "2023-02-01",
+      "url": "https://factcheck.afp.com/doc.afp.com.33978YU",
+      "supports": "Dated clips linked to the Turkey earthquake predate the event."
+    }
+  ],
+
+  "engine_phases": {
+    "A_input": {
+      "note": "User submits the video screenshot or claim text.",
+      "type": "screenshot"
+    },
+    "B_claim_extraction": {
+      "claim": "This video shows the moment of the 2023 Turkey earthquake.",
+      "entities": ["Turkey", "earthquake"],
+      "date": "2023-02-06",
+      "location": "Turkey",
+      "event": "Turkey earthquake",
+      "claim_type": "event_attribution"
+    },
+    "C_source_discovery": {
+      "note": "Frame search should surface Nepal 2015 / Trinidad 2018 footage as the origin."
+    },
+    "D_trace": {
+      "note": "Provenance chain: Nepal 2015 clips -> reassembled -> viral Turkey 2023 post.",
+      "expected_chain": [
+        { "node": "Nepal 2015 earthquake footage", "date": "2015-04-25", "kind": "origin" },
+        { "node": "Earthquake coverage", "date": "2015-04", "kind": "article" },
+        { "node": "Viral Turkey 2023 post", "date": "2023-02-06+", "kind": "social" }
+      ]
+    },
+    "E_context": {
+      "note": "Date, location, event and caption all changed.",
+      "expected_changes": [
+        { "dimension": "date", "original": "2015-04-25", "current": "2023-02-06" },
+        { "dimension": "location", "original": "Kathmandu, Nepal", "current": "Turkey" },
+        { "dimension": "event", "original": "April 2015 Nepal earthquake", "current": "2023 Turkey earthquake" },
+        { "dimension": "caption", "original": "Nepal earthquake footage", "current": "Moment of the 2023 Turkey earthquake" }
+      ]
+    },
+    "F_verify": {
+      "note": "Evidence grouped by strength.",
+      "expected_evidence": {
+        "primary": ["AP fact-check", "Full Fact"],
+        "supporting": ["AFP fact-check"],
+        "conflicting": ["No credible source dates these clips to 2023"]
+      }
+    },
+    "G_result": {
+      "expected_assessment": "misleading_context",
+      "expected_label": "Misleading Context",
+      "expected_summary": "The clips are real but from older earthquakes, not the 2023 Turkey earthquake."
+    }
+  }
+}
