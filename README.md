@@ -111,9 +111,3 @@ Ground-truth cases covering distinct manipulation types plus benign negative con
 | `docs/PHASE-G-design.md` | Phase G "Play Your Part" guidance layer design |
 | `docs/PLAY-YOUR-PART-v0.3.md` | v0.3 milestone: Your Part, Independence Lens, Evidence Checkmarks |
 | `docs/experiments/real-web-a-f-validation.md` | Real-web A→F validation record |
-
-## Team
-
-- **Pavan Indupudi** — Backend / AI Engine Engineer
-- **Sai Durga Akshaya Pentakota** — Product & Research Lead
-- **Jeswanth Sai Kanchara** — Frontend Engineer
