@@ -14,8 +14,10 @@ from app.domain.phase_e import (
     ContextPair,
     PhaseEOutput,
 )
+from app.domain.phase_b import PhaseBOutput
 from app.domain.phase_f import PhaseFOutput
-from app.domain.source import Source
+from app.domain.phase_g_args import PhaseGArgs
+from app.domain.source import Source, SourceGroup
 from app.domain.verification_result import (
     EvidenceItem,
     VerificationFinding,
@@ -23,6 +25,7 @@ from app.domain.verification_result import (
 from app.engine.real_run import RealRunOutput
 from app.services.claim_extractor import extract_claim
 from app.services.input_service import NormalizedInput, RawInput, normalize_input
+from app.services.phase_g_pipeline import run as run_phase_g_pipeline
 
 ORIGIN_URL = "https://pictures.reuters.com/archive/GM1EA3V0CJ301"
 
@@ -93,6 +96,7 @@ def build_synthetic_run() -> RealRunOutput:
             canonical_url=ORIGIN_URL,
             domain="pictures.reuters.com",
             title="Reuters archive photo",
+            source="Reuters Pictures",
             published="2014-03-31",
             role="origin",
         ),
@@ -102,6 +106,7 @@ def build_synthetic_run() -> RealRunOutput:
             canonical_url="https://leadstories.com/fact-check.html",
             domain="leadstories.com",
             title="Lead Stories fact check",
+            source="Lead Stories",
             published="2023-02-06",
             role="factcheck",
         ),
@@ -121,7 +126,20 @@ def build_synthetic_run() -> RealRunOutput:
                     evidence=["shared perceptual hash"],
                 )
             ],
-            groups=[],
+            groups=[
+                SourceGroup(
+                    id="group_001",
+                    source_ids=["src_0001"],
+                    relationship="same_publisher",
+                    note="Sources from reuters",
+                ),
+                SourceGroup(
+                    id="group_002",
+                    source_ids=["src_0002"],
+                    relationship="same_publisher",
+                    note="Sources from lead stories",
+                ),
+            ],
         ),
         normalized_sources=sources,
         observations=["Normalized 2 unique source(s)."],
@@ -144,6 +162,7 @@ def build_synthetic_run() -> RealRunOutput:
             caption="This photo shows the rescue dog after the Turkey earthquake.",
             publisher="Viral social-media post",
         ),
+        origin_found=True,
         comparisons=[
             ContextComparison(
                 dimension="Event",
@@ -180,6 +199,7 @@ def build_synthetic_run() -> RealRunOutput:
                         domain="pictures.reuters.com",
                         evidence_type="PRIMARY",
                         strength="STRONG",
+                        group_id="group_001",
                     ),
                     EvidenceItem(
                         source_id="src_0002",
@@ -187,6 +207,7 @@ def build_synthetic_run() -> RealRunOutput:
                         domain="leadstories.com",
                         evidence_type="SUPPORTING",
                         strength="MODERATE",
+                        group_id="group_002",
                     ),
                 ],
                 evidence_summary=(
@@ -195,6 +216,16 @@ def build_synthetic_run() -> RealRunOutput:
                 ),
             )
         ],
+    )
+
+    phase_b = PhaseBOutput(structured_claim=claim, claims=[claim.claim])
+    phase_g = run_phase_g_pipeline(
+        PhaseGArgs(
+            phase_b_output=phase_b,
+            phase_d_output=phase_d,
+            phase_e_output=phase_e,
+            phase_f_output=phase_f,
+        )
     )
 
     return RealRunOutput(
@@ -206,6 +237,7 @@ def build_synthetic_run() -> RealRunOutput:
         phase_d=phase_d,
         phase_e=phase_e,
         phase_f=phase_f,
+        phase_g=phase_g,
         notes=[],
     )
 
@@ -221,6 +253,17 @@ def _benign_run() -> RealRunOutput:
         )
     ]
     run.phase_f.findings = []
+    run.phase_g = run_phase_g_pipeline(
+        PhaseGArgs(
+            phase_b_output=PhaseBOutput(
+                structured_claim=run.structured_claim,
+                claims=[run.structured_claim.claim],
+            ),
+            phase_d_output=run.phase_d,
+            phase_e_output=run.phase_e,
+            phase_f_output=run.phase_f,
+        )
+    )
     return run
 
 from app.services.investigation_mapper import map_run_to_investigation
@@ -230,7 +273,24 @@ def test_map_keeps_phase_g_out_of_the_contract():
     result = map_run_to_investigation(build_synthetic_run())
     assert result.assessment == "NO_VERDICT"
     assert result.assessmentLabel == "Context investigation complete"
+    assert result.contextStatus == "COMPARED"
     assert "no verdict is issued" in result.summary.lower()
+
+
+def test_map_guidance_carries_g_statements():
+    result = map_run_to_investigation(build_synthetic_run())
+    assert result.guidance.statements
+    assert all(s.confidence in ("HIGH", "MODERATE", "LOW") for s in result.guidance.statements)
+    assert all(s.basis for s in result.guidance.statements)
+    assert result.guidance.guidedQuestion
+    assert "for you to judge" in result.guidance.boundary.significance_is_yours
+
+
+def test_map_guidance_reflects_benign_consistency():
+    result = map_run_to_investigation(_benign_run())
+    assert len(result.guidance.statements) == 1
+    assert result.guidance.statements[0].kind == "context_consistent"
+    assert result.changes == []
 
 
 def test_map_copies_claim_and_entities():
@@ -284,20 +344,188 @@ def test_map_learning_is_neutral_and_technical():
     assert result.learning.takeaway
 
 
-def test_map_independence_is_grounded_in_trail():
+def test_map_independence_is_the_three_level_lens():
     result = map_run_to_investigation(build_synthetic_run())
-    assert "distinct domain" in result.sourceIndependence.conclusion
-    assert len(result.sourceIndependence.posts) == 3
+    lens = result.sourceIndependence
+    assert len(lens.sources) == 2
+    assert len(lens.publishers) == 2
+    assert len(lens.groups) == 1
+    assert lens.groups[0].publisher == "lead stories"
+    assert lens.groups[0].evidenceTypes == ["SUPPORTING"]
+    by_publisher = {p.publisher: p for p in lens.publishers}
+    assert by_publisher["reuters"].independent is False
+    assert by_publisher["lead stories"].independent is True
+    assert "2 source(s) found across 2 publisher(s)" in lens.conclusion
+    assert "only 1 independent evidence group(s)" in lens.conclusion
+
+
+def test_map_independence_is_never_conflated_with_publisher_count():
+    run = build_synthetic_run()
+    run.phase_e.origin_found = False
+    run.phase_e.comparisons = []
+    run.phase_f.findings = []
+    run.phase_g = run_phase_g_pipeline(
+        PhaseGArgs(
+            phase_b_output=PhaseBOutput(
+                structured_claim=run.structured_claim,
+                claims=[run.structured_claim.claim],
+            ),
+            phase_d_output=run.phase_d,
+            phase_e_output=run.phase_e,
+            phase_f_output=run.phase_f,
+        )
+    )
+    result = map_run_to_investigation(run)
+    assert len(result.sourceIndependence.sources) == 2
+    assert len(result.sourceIndependence.publishers) == 2
+    assert result.sourceIndependence.groups == []
+    assert "no independent corroboration" in result.sourceIndependence.conclusion
+
+
+def test_map_your_part_carries_the_g_single_action():
+    result = map_run_to_investigation(build_synthetic_run())
+    assert result.yourPart.headline == (
+        "Open the earliest verified version in the trail"
+    )
+    assert result.yourPart.basis.startswith("F finding 'Event'")
+    assert result.yourPart.linksTo == "Reuters archive photo"
+    assert result.yourPart.why
+
+
+def test_map_your_part_for_consistent_and_insufficient_shapes():
+    benign = map_run_to_investigation(_benign_run())
+    assert benign.yourPart.headline == (
+        "Check the claim's facts against an independent source"
+    )
+    assert benign.yourPart.basis == "E: 0 dimension changes"
+    assert benign.yourPart.linksTo == "Verify"
+
+    run = build_synthetic_run()
+    run.phase_e.origin_found = False
+    run.phase_e.comparisons = []
+    run.phase_f.findings = []
+    run.phase_g = run_phase_g_pipeline(
+        PhaseGArgs(
+            phase_b_output=PhaseBOutput(
+                structured_claim=run.structured_claim,
+                claims=[run.structured_claim.claim],
+            ),
+            phase_d_output=run.phase_d,
+            phase_e_output=run.phase_e,
+            phase_f_output=run.phase_f,
+        )
+    )
+    result = map_run_to_investigation(run)
+    assert result.yourPart.headline == "Look for where this media first appeared"
+    assert result.yourPart.basis == "E origin_found=False"
+
+
+def test_map_checklist_verified_is_conservative():
+    result = map_run_to_investigation(build_synthetic_run())
+    assert result.checklist.verified
+    assert all(item.verified for item in result.checklist.verified)
+    assert all(item.evidence for item in result.checklist.verified)
+    assert all(
+        item.text.startswith("We verified the") for item in result.checklist.verified
+    )
+
+
+def test_map_checklist_consistent_and_insufficient_shapes():
+    benign = map_run_to_investigation(_benign_run())
+    assert len(benign.checklist.verified) == 1
+    assert benign.checklist.verified[0].evidence == ["Reuters archive photo"]
+    assert "does not verify the claim" in benign.checklist.notVerified[0].text
+
+    run = build_synthetic_run()
+    run.phase_e.origin_found = False
+    run.phase_e.comparisons = []
+    run.phase_f.findings = []
+    run.phase_g = run_phase_g_pipeline(
+        PhaseGArgs(
+            phase_b_output=PhaseBOutput(
+                structured_claim=run.structured_claim,
+                claims=[run.structured_claim.claim],
+            ),
+            phase_d_output=run.phase_d,
+            phase_e_output=run.phase_e,
+            phase_f_output=run.phase_f,
+        )
+    )
+    result = map_run_to_investigation(run)
+    assert result.checklist.verified == []
+    assert result.checklist.notVerified
+    assert all(not item.verified for item in result.checklist.notVerified)
+
+
+def test_map_checklist_finding_without_evidence_goes_to_not_verified():
+    run = build_synthetic_run()
+    run.phase_f.findings = [
+        VerificationFinding(
+            dimension="Location",
+            original="Oso, Washington, United States",
+            current="Turkey",
+            change_type="reframing",
+            evidence=[],
+        )
+    ]
+    run.phase_g = run_phase_g_pipeline(
+        PhaseGArgs(
+            phase_b_output=PhaseBOutput(
+                structured_claim=run.structured_claim,
+                claims=[run.structured_claim.claim],
+            ),
+            phase_d_output=run.phase_d,
+            phase_e_output=run.phase_e,
+            phase_f_output=run.phase_f,
+        )
+    )
+    result = map_run_to_investigation(run)
+    assert result.checklist.verified == []
+    assert any(
+        "could not find evidence" in item.text for item in result.checklist.notVerified
+    )
+
+
+def test_map_new_blocks_never_say_false_or_fake():
+    for run in (build_synthetic_run(), _benign_run()):
+        result = map_run_to_investigation(run)
+        texts = [result.yourPart.headline, result.yourPart.why, result.yourPart.basis]
+        texts += result.sourceIndependence.conclusion
+        texts += [item.text for item in result.checklist.verified]
+        texts += [item.text for item in result.checklist.notVerified]
+        joined = " ".join(texts).lower()
+        assert "false" not in joined
+        assert "fake" not in joined
+        assert "untrustworthy" not in joined
 
 
 def test_map_handles_empty_pipeline_gracefully():
     run = _benign_run()
     run.phase_d.trail.nodes = []
+    run.phase_d.trail.groups = []
     run.phase_d.normalized_sources = []
     run.phase_e.original = None
     run.phase_e.current = None
+    run.phase_e.origin_found = False
     result = map_run_to_investigation(run)
     assert result.trail == []
     assert result.changes == []
+    assert result.contextStatus == "INSUFFICIENT"
     assert result.originalSource.source == ""
-    assert result.sourceIndependence.posts == []
+    assert result.sourceIndependence.sources == []
+    assert result.sourceIndependence.publishers == []
+    assert result.sourceIndependence.groups == []
+
+
+def test_map_context_status_is_insufficient_without_reliable_origin():
+    run = build_synthetic_run()
+    run.phase_e.origin_found = False
+    run.phase_e.comparisons = []
+    run.phase_e.original = ContextPair()
+    run.phase_e.current = ContextPair()
+    result = map_run_to_investigation(run)
+    assert result.contextStatus == "INSUFFICIENT"
+    assert result.changes == []
+    assert "No reliable origin" in result.summary
+    assert "do not establish provenance" in result.summary
+    assert "reliable earlier version" in result.learning.whatHappened

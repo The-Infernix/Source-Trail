@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import AmbientBackground from "@/components/AmbientBackground";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -13,9 +14,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SourceTrail — Trace the story",
+  title: "SourceTrail — Before you share. Trace the story.",
   description:
-    "Don't just check the claim. Trace the story. SourceTrail helps young people investigate where information came from, how its context changed, and how to verify it themselves.",
+    "Before you share, trace the story. SourceTrail helps young people investigate where a photo, video or claim came from — and how its context changed.",
 };
 
 export default function RootLayout({
@@ -27,7 +28,10 @@ export default function RootLayout({
       data-scroll-behavior="smooth"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <AmbientBackground />
+        {children}
+      </body>
     </html>
   );
 }

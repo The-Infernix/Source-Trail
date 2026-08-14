@@ -16,9 +16,11 @@ class SourceDiscoveryStep:
 
     def _queries(self, args: PhaseCArgs) -> list[str]:
         claim = args.phase_b_output.structured_claim
+        queries = [q for q in args.suggested_queries if q]
         base = claim.claim.strip()
-        queries = [base] if base else []
-        if claim.event and claim.event not in base:
+        if base and base not in queries:
+            queries.append(base)
+        if claim.event and claim.event not in base and claim.event not in queries:
             queries.append(claim.event)
         if claim.location and claim.location not in base and claim.location not in queries:
             queries.append(claim.location)

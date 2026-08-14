@@ -1,3 +1,5 @@
+import re
+
 from app.domain.context import SourceContext
 from app.domain.search import SearchResponse, SearchResult
 from app.interfaces.search_provider import SearchProvider
@@ -9,10 +11,13 @@ class GoldenCaseSearchProvider(SearchProvider):
 
     Returns the fixture-grounded candidates for a case: the original archive
     entry, coverage of the original event (the article URL is synthesized for
-    the mock from the archive reference slug), and the fact-check articles
-    listed in the case's evidence. Text/quote cases (no media URL) emit a
-    role="origin" result grounded in the quote's evidence so the trail has an
-    origin node for same-media (quote) matching.
+    the mock from the case id), and the fact-check articles listed in the
+    case's evidence. Text/quote cases (no media URL) emit a role="origin"
+    result grounded in the quote's evidence so the trail has an origin node
+    for same-media (quote) matching.
+
+    Everything emitted is grounded in the fixture's own `expected.original`
+    block; no case-specific text is hard-coded here.
     """
 
     def __init__(self, case: GoldenCase) -> None:
@@ -35,16 +40,14 @@ class GoldenCaseSearchProvider(SearchProvider):
 
         if inp.media_url:
             origin_url = inp.media_url
-            origin_title = "Reuters Pictures archive — Oso mudslide rescue dog 'Tryon'"
-            article_url = (
-                f"{inp.media_url.rsplit('/', 1)[0]}/USA-MUDSLIDE-WASHINGTONSTATE.html"
-            )
+            origin_title = self._media_origin_title(case)
+            article_url = self._coverage_url(case)
             results.append(
                 SearchResult(
-                    title="Oso, Washington mudslide news coverage",
+                    title=f"{self._short(original.event)} news coverage",
                     url=article_url,
                     snippet=original.context,
-                    source="Reuters Pictures",
+                    source=self._short(original.source),
                     published=original.date,
                     role="article",
                     context=origin_context,
@@ -79,6 +82,26 @@ class GoldenCaseSearchProvider(SearchProvider):
             )
 
         return SearchResponse(query=query, results=results[:max_results])
+
+    @staticmethod
+    def _short(text: str | None, limit: int = 60) -> str:
+        """Condense a long fixture field to a label: drop clauses, cap length."""
+        text = (text or "").split(";")[0].split(":")[0].strip()
+        if len(text) <= limit:
+            return text
+        return text[: limit - 1].rstrip() + "…"
+
+    def _media_origin_title(self, case: GoldenCase) -> str:
+        """A concise, case-grounded label for the original media node."""
+        event = self._short(case.expected.original.event, limit=50)
+        if event:
+            return f"Original {case.input.media_type} — {event}"
+        return f"Original {case.input.media_type}"
+
+    def _coverage_url(self, case: GoldenCase) -> str:
+        """Synthesize the original-event coverage URL from the case id."""
+        slug = re.sub(r"[^a-z0-9]+", "-", case.id.lower())
+        return f"{case.input.media_url.rsplit('/', 1)[0]}/{slug}-coverage.html"
 
     @staticmethod
     def _text_origin_url(case) -> str:

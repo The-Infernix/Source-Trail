@@ -8,6 +8,8 @@ externally by an evaluator.
 
 from pydantic import BaseModel
 
+from app.config import settings
+from app.domain.claim import StructuredClaim
 from app.domain.image_search import ImageSearchResult
 from app.domain.media import MediaIdentity, extract_archive_reference
 from app.domain.phase_b import PhaseBOutput
@@ -19,15 +21,18 @@ from app.domain.phase_e import PhaseEOutput
 from app.domain.phase_e_args import PhaseEArgs
 from app.domain.phase_f import PhaseFOutput
 from app.domain.phase_f_args import PhaseFArgs
+from app.domain.phase_g import PhaseGOutput
+from app.domain.phase_g_args import PhaseGArgs
 from app.domain.source import CandidateSource
 from app.interfaces.image_search_provider import ImageSearchProvider
 from app.interfaces.search_provider import SearchProvider
-from app.services.claim_extractor import StructuredClaim, extract_claim
+from app.services.ai_claim_extractor import extract_claim_with_ai
 from app.services.input_service import NormalizedInput, RawInput, normalize_input
 from app.services.phase_c_pipeline import run as run_phase_c_pipeline
 from app.services.phase_d_pipeline import run as run_phase_d_pipeline
 from app.services.phase_e_pipeline import run as run_phase_e_pipeline
 from app.services.phase_f_pipeline import run as run_phase_f_pipeline
+from app.services.phase_g_pipeline import run as run_phase_g_pipeline
 
 
 class RealRunOutput(BaseModel):
@@ -41,6 +46,7 @@ class RealRunOutput(BaseModel):
     phase_d: PhaseDOutput
     phase_e: PhaseEOutput
     phase_f: PhaseFOutput
+    phase_g: PhaseGOutput
     notes: list[str] = []
 
 
@@ -78,11 +84,18 @@ def run_investigation(
     notes: list[str] = []
 
     normalized = normalize_input(raw)
-    claim = extract_claim(normalized)
+    extraction = extract_claim_with_ai(normalized)
+    claim = extraction.claim
+    if extraction.provider == "gemini":
+        notes.append(f"Screenshot understood via {settings.gemini_model}.")
     phase_b = PhaseBOutput(structured_claim=claim, claims=[claim.claim])
 
     text_output = run_phase_c_pipeline(
-        PhaseCArgs(phase_b_output=phase_b), search_provider=search
+        PhaseCArgs(
+            phase_b_output=phase_b,
+            suggested_queries=extraction.suggested_queries,
+        ),
+        search_provider=search,
     )
 
     media_url = normalized.visual_reference
@@ -90,7 +103,13 @@ def run_investigation(
     image_candidates: list[CandidateSource] = []
     query_hash = ""
     if image_search is not None and media_url:
-        image_response = image_search.search_image(media_url)
+        if raw.media_bytes:
+            filename = raw.metadata.get("local_filename", "upload.jpg")
+            image_response = image_search.search_image_bytes(
+                raw.media_bytes, filename=filename
+            )
+        else:
+            image_response = image_search.search_image(media_url)
         image_matches = image_response.results
         query_hash = image_response.query_hash
         claimed = phase_b.structured_claim.temporal_reference
@@ -130,6 +149,14 @@ def run_investigation(
     phase_f = run_phase_f_pipeline(
         PhaseFArgs(phase_d_output=phase_d, phase_e_output=phase_e)
     )
+    phase_g = run_phase_g_pipeline(
+        PhaseGArgs(
+            phase_b_output=phase_b,
+            phase_d_output=phase_d,
+            phase_e_output=phase_e,
+            phase_f_output=phase_f,
+        )
+    )
 
     return RealRunOutput(
         raw=raw,
@@ -140,6 +167,7 @@ def run_investigation(
         phase_d=phase_d,
         phase_e=phase_e,
         phase_f=phase_f,
+        phase_g=phase_g,
         notes=notes,
     )
 

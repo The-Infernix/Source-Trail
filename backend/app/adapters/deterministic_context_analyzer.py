@@ -1,5 +1,6 @@
 import re
 
+from app.domain.phase_d import TrailNode
 from app.domain.phase_e import ContextComparison, ContextPair, PhaseEOutput
 from app.domain.phase_e_args import PhaseEArgs
 from app.services.claim_extractor import PERSONS
@@ -32,6 +33,23 @@ def _tokens(value: str | None) -> set[str]:
     return {t for t in re.findall(r"[a-z0-9']+", (value or "").lower()) if t not in _STOPWORDS}
 
 
+def _same_time(a: str, b: str) -> bool | None:
+    """True when two date strings fall in the same year, False when their years
+    differ, None when no year can be parsed from either side.
+
+    "2007" and "2007-12" are the same context (precision difference), while
+    "2014-03-30" and "2023-02-06" are different years and a real change.
+    """
+    years: set[str] = set()
+    for value in (a, b):
+        match = re.search(r"\b(?:19|20)\d{2}\b", value)
+        if match:
+            years.add(match.group(0))
+    if not years:
+        return None
+    return len(years) == 1
+
+
 class DeterministicContextAnalyzer:
     """Phase E implementation comparing structured node contexts.
 
@@ -58,21 +76,14 @@ class DeterministicContextAnalyzer:
     def analyze(self, args: PhaseEArgs) -> PhaseEOutput:
         trail = args.phase_d_output.trail
         claim = args.phase_b_output.structured_claim
-        original_node = next(
-            (n for n in trail.nodes if n.kind == "origin" and n.context), None
-        )
+        original_node = self._reliable_origin(trail)
         current_node = next(
             (n for n in trail.nodes if n.kind in ("social", "viral") and n.context),
             None,
         )
 
         if original_node is None or current_node is None:
-            return PhaseEOutput(
-                original=ContextPair(),
-                current=ContextPair(),
-                comparisons=[],
-                notes=["origin or current node missing context; cannot compare"],
-            )
+            return self._cannot_compare(original_node, current_node)
 
         original = original_node.context
         current = current_node.context
@@ -92,13 +103,114 @@ class DeterministicContextAnalyzer:
             ]
             if comparison is not None
         ]
+        comparisons = self._apply_narrative_consistency(comparisons)
         changed = [c for c in comparisons if c.change_type != "same"]
+
+        notes = [f"Compared {len(comparisons)} dimension(s); {len(changed)} changed."]
+        if any(
+            c.detail == "wording/precision difference; narrative unchanged"
+            for c in comparisons
+        ):
+            notes.append(
+                "Narrative is consistent across contexts; lexical differences in "
+                "the retelling are not treated as contextual changes."
+            )
 
         return PhaseEOutput(
             original=self._pair(original_node.label, original),
             current=self._pair(current_node.label, current),
             comparisons=comparisons,
-            notes=[f"Compared {len(comparisons)} dimension(s); {len(changed)} changed."],
+            origin_found=True,
+            notes=notes,
+        )
+
+    @classmethod
+    def _apply_narrative_consistency(cls, comparisons: list[ContextComparison]):
+        """Demote lexical differences when the narrative itself did not change.
+
+        A caption/location/etc. that differs only in wording while the story
+        (event + caption + attribution) stays the same is not a contextual
+        change. Dates are excluded: a genuinely different date is still a change
+        even when the surrounding narrative matches.
+        """
+        narrative = next(
+            (c for c in comparisons if c.dimension == "narrative_context"), None
+        )
+        if narrative is None or narrative.change_type != "same":
+            return comparisons
+        return [
+            (
+                c.model_copy(
+                    update={
+                        "change_type": "same",
+                        "detail": "wording/precision difference; narrative unchanged",
+                    }
+                )
+                if c.dimension not in ("narrative_context", "date")
+                and c.change_type != "same"
+                else c
+            )
+            for c in comparisons
+        ]
+
+    @staticmethod
+    def _reliable_origin(trail) -> TrailNode | None:
+        """The origin node the submitted media was verified against.
+
+        An origin is only reliable when the submitted media is connected to it
+        by a SAME_MEDIA edge (shared URL/archive reference, perceptual hash, or
+        quoted text). A source that is merely about the same subject — even an
+        old one — is not the origin of the media.
+        """
+        current = next(
+            (n for n in trail.nodes if n.kind in ("social", "viral")), None
+        )
+        if current is None:
+            return None
+        same_media_to = {
+            e.to_id
+            for e in trail.edges
+            if e.from_id == current.id and e.relationship == "SAME_MEDIA"
+        }
+        return next(
+            (
+                n
+                for n in trail.nodes
+                if n.kind == "origin" and n.id in same_media_to and n.context
+            ),
+            None,
+        )
+
+    @staticmethod
+    def _cannot_compare(original_node, current_node) -> PhaseEOutput:
+        if original_node is None and current_node is None:
+            note = "no reliable original and no current context; cannot compare"
+        elif original_node is None:
+            note = (
+                "no reliable origin found: no discovered source could be verified "
+                "as the same media, so context was not compared; related sources "
+                "do not establish provenance"
+            )
+        else:
+            note = "current node missing context; cannot compare"
+        return PhaseEOutput(
+            original=(
+                ContextPair()
+                if original_node is None
+                else DeterministicContextAnalyzer._pair(
+                    original_node.label, original_node.context
+                )
+            ),
+            current=(
+                ContextPair()
+                if current_node is None
+                else DeterministicContextAnalyzer._pair(
+                    current_node.label, current_node.context
+                )
+            ),
+            comparisons=[],
+            origin_found=original_node is not None and current_node is not None,
+            notes=[note],
         )
 
     @staticmethod
@@ -141,6 +253,16 @@ class DeterministicContextAnalyzer:
                 change_type="same",
                 detail="unchanged",
             )
+        if dimension == "date":
+            same_time = _same_time(original, current)
+            if same_time is not None:
+                return ContextComparison(
+                    dimension=dimension,
+                    original=original,
+                    current=current,
+                    change_type="same" if same_time else "mismatch",
+                    detail="same time frame" if same_time else f"{dimension} changed",
+                )
         if dimension == "caption":
             return ContextComparison(
                 dimension=dimension,

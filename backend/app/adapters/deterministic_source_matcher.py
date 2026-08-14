@@ -154,10 +154,19 @@ class DeterministicSourceMatcher:
             edges.extend(self._match_media(current, current_media, nodes))
         else:
             edges.extend(self._text_origin_edges(current, origin_node))
+
+        media_matched = {
+            e.to_id
+            for e in edges
+            if e.from_id == current.id and e.relationship == "SAME_MEDIA"
+        }
+        demoted = self._demote_unmatched_origins(nodes, sources, media_matched)
+
         edges.extend(self._claim_edge(current, claim.event))
-        edges.extend(
-            self._reference_edges(args.phase_c_output.sources, node_by_url, origin_node)
-        )
+        if origin_node is not None and origin_node.id not in demoted:
+            edges.extend(
+                self._reference_edges(args.phase_c_output.sources, node_by_url, origin_node)
+            )
 
         groups = self._group_sources(sources)
 
@@ -165,6 +174,11 @@ class DeterministicSourceMatcher:
             f"Normalized {len(sources)} unique source(s) "
             f"from {len(args.phase_c_output.sources)} candidate(s)."
         ]
+        if demoted:
+            observations.append(
+                f"{len(demoted)} candidate origin(s) had no media match and were "
+                "demoted to related-source; they do not establish provenance."
+            )
         if any(e.relationship == "SAME_MEDIA" for e in edges):
             observations.append("Current media matched original via shared media identity.")
         else:
@@ -175,6 +189,34 @@ class DeterministicSourceMatcher:
             normalized_sources=sources,
             observations=observations,
         )
+
+    def _demote_unmatched_origins(
+        self,
+        nodes: list[TrailNode],
+        sources: list[Source],
+        media_matched: set[str],
+    ) -> set[str]:
+        """Downgrade origin candidates that were never matched as the same media.
+
+        A source that is merely *about* the same event is related reading, not
+        provenance. Only sources connected to the submitted media by an
+        identity signal (URL, archive reference, perceptual hash or shared
+        quote) may stay on the trail as an "origin" stop. Everything else is
+        demoted to an ordinary article/source node so it cannot be treated as
+        the origin of the media.
+        """
+        demoted = {
+            node.id
+            for node in nodes
+            if node.kind == "origin" and node.id not in media_matched
+        }
+        for node in nodes:
+            if node.id in demoted:
+                node.kind = "article"
+        for source in sources:
+            if source.id in demoted:
+                source.role = "article"
+        return demoted
 
     def _media_for_node(self, node: TrailNode) -> MediaIdentity | None:
         if not node.url:

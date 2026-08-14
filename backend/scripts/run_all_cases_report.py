@@ -27,6 +27,26 @@ PHASES = ("A_input", "B_claim_extraction", "C_source_discovery",
           "D_trace", "E_context", "F_verify")
 
 
+def context_row(evaluations) -> str:
+    """Condense the Phase E outcome into contextStatus + change count.
+
+    This is the MIL-critical distinction: COMPARED/0 changes means the
+    contexts were verified identical, while INSUFFICIENT means no reliable
+    origin was established and nothing about context was claimed.
+    """
+    evaluation = evaluations["E_context"]
+    if evaluation is None:
+        return "      n/a"
+    inference = evaluation.inference
+    status = "COMPARED" if inference.get("origin_found") else "INSUFFICIENT"
+    changes = sum(
+        1
+        for c in inference.get("comparisons", [])
+        if c.get("change_type") != "same"
+    )
+    return f"{status} ({changes} changes)"
+
+
 def main() -> None:
     loader = GoldenCaseLoader()
     harness = EngineHarness()
@@ -37,16 +57,21 @@ def main() -> None:
     print("=" * 78)
     print(f"MULTI-CASE BATCH — A -> F  |  {len(cases)} case(s) loaded")
     print("=" * 78)
+    print(f"{'case':<10} {'status':<10} {'A':<5} {'B':<5} {'C':<5} {'D':<5} {'E':<5} {'F':<5}  context")
     for row in rows:
         case = cases[row["case"]]
         marks = "".join(
             ("PASS" if row[p] is True else "FAIL" if row[p] is False else " n/a") + " "
             for p in PHASES
         )
-        print(f"{row['case']:<10} [{case.status:<9}] {marks}")
+        print(
+            f"{row['case']:<10} [{case.status:<8}] {marks} "
+            f"{context_row(results[row['case']])}"
+        )
     print("-" * 78)
     print("PASS = phase matches its golden expectation; FAIL = gap (see below).")
     print("Cases with status 'designed' are stubs: media/evidence not yet locked.")
+    print("context = Phase E origin_found -> COMPARED, else INSUFFICIENT (+ #changes).")
     print()
 
     for row in rows:

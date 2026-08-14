@@ -1,189 +1,265 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
-  createInvestigation,
-  mockInvestigation,
-  storeInput,
-  storeInvestigation,
-  type InvestigationInputType,
+  storeTraceFocus,
+  type TraceFocus,
 } from "@/lib/api";
-
-type Mode = "link" | "text" | "image";
-
-const preset =
-  "This photograph shows today's massive earthquake in Vizag! Share this so everyone knows!";
-
-function toInputType(mode: Mode): InvestigationInputType {
-  return mode === "link" ? "url" : mode;
-}
+import {
+  INPUT_MODES,
+  TRACE_FOCUS_OPTIONS,
+  useInvestigationInput,
+} from "@/lib/useInvestigationInput";
 
 export default function InvestigationForm() {
-  const router = useRouter();
-  const [mode, setMode] = useState<Mode>("text");
-  const [value, setValue] = useState(preset);
-  const [caption, setCaption] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const {
+    mode,
+    setMode,
+    value,
+    setValue,
+    caption,
+    setCaption,
+    uploaded,
+    uploading,
+    uploadError,
+    dragging,
+    setDragging,
+    submitting,
+    isMediaMode,
+    fileInputRef,
+    handleFiles,
+    start,
+    clearUpload,
+    absoluteUrl,
+  } = useInvestigationInput();
+  const [focus, setFocus] = useState<TraceFocus>("context");
 
-  async function start() {
-    setError(false);
-    setSubmitting(true);
-    const input = {
-      type: toInputType(mode),
-      content: value.trim(),
-      text: mode === "image" ? caption.trim() || undefined : undefined,
-    };
-    storeInput(input);
-    try {
-      const investigation = await createInvestigation(input);
-      storeInvestigation(investigation);
-      router.push("/investigate/review");
-    } catch {
-      setSubmitting(false);
-      setError(true);
-    }
-  }
-
-  function continueWithDemo() {
-    storeInvestigation(mockInvestigation);
-    router.push("/investigate/review");
+  function handleStart() {
+    storeTraceFocus(focus);
+    void start();
   }
 
   return (
     <div>
-      <div className="flex flex-wrap gap-2">
-        {(
-          [
-            ["text", "📝 Paste text"],
-            ["link", "🔗 Paste a link"],
-            ["image", "🖼️ Image / screenshot"],
-          ] as [Mode, string][]
-        ).map(([key, label]) => (
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {INPUT_MODES.map((m) => (
           <button
-            key={key}
+            key={m.key}
             type="button"
-            onClick={() => setMode(key)}
-            className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-              mode === key
-                ? "bg-stone-900 text-white"
-                : "border border-stone-300 bg-white text-stone-700 hover:border-stone-400"
+            onClick={() => setMode(m.key)}
+            className={`flex items-center justify-center gap-2 rounded-2xl border px-4 py-3 text-sm font-semibold transition-colors ${
+              mode === m.key
+                ? "border-accent bg-accent text-background"
+                : "border-line bg-surface text-muted hover:border-white/25 hover:text-foreground"
             }`}
           >
-            {label}
+            <span aria-hidden="true">{m.icon}</span>
+            {m.label}
           </button>
         ))}
       </div>
 
-      <div className="mt-4 rounded-2xl border border-stone-200 bg-white shadow-sm">
-        {mode === "text" ? (
-          <textarea
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            rows={6}
-            placeholder="Paste the message, claim or caption you came across…"
-            className="w-full resize-none rounded-2xl bg-transparent p-5 text-sm leading-relaxed text-stone-800 outline-none placeholder:text-stone-400"
-          />
+      <div className="mt-4 rounded-3xl border border-line bg-surface p-5 sm:p-6">
+        {isMediaMode ? (
+          uploaded ? (
+            <div className="space-y-3">
+              <div className="overflow-hidden rounded-2xl border border-line bg-background">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={absoluteUrl(uploaded.url)}
+                  alt="Uploaded image preview"
+                  className="max-h-72 w-full bg-background object-contain"
+                />
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <p className="truncate text-xs text-muted">
+                  {uploaded.filename} ·{" "}
+                  {Math.max(1, Math.round(uploaded.size / 1024))} KB
+                </p>
+                <button
+                  type="button"
+                  onClick={clearUpload}
+                  className="shrink-0 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-white/25"
+                >
+                  Remove image
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragging(false);
+                void handleFiles(e.dataTransfer.files);
+              }}
+              className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-10 text-center transition-colors ${
+                dragging
+                  ? "border-accent bg-accent/10"
+                  : "border-line bg-background/60"
+              }`}
+            >
+              <span className="text-3xl" aria-hidden="true">
+                {mode === "screenshot" ? "📷" : "🖼️"}
+              </span>
+              <p className="mt-3 text-base font-semibold text-foreground">
+                {mode === "screenshot"
+                  ? "Drop a screenshot here"
+                  : "Drop an image here"}
+              </p>
+              <p className="mt-1 text-sm text-muted">
+                …or{" "}
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploading}
+                  className="font-semibold text-accent underline underline-offset-2 hover:text-accent/90"
+                >
+                  browse your files
+                </button>
+              </p>
+              <p className="mt-3 max-w-sm text-xs leading-relaxed text-muted">
+                {INPUT_MODES.find((m) => m.key === mode)?.hint}
+              </p>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => void handleFiles(e.target.files)}
+              />
+              {uploading ? (
+                <p className="mt-3 text-xs text-muted">Uploading…</p>
+              ) : null}
+              {uploadError ? (
+                <p className="mt-3 text-xs font-semibold text-danger">
+                  {uploadError}
+                </p>
+              ) : null}
+            </div>
+          )
         ) : null}
 
         {mode === "link" ? (
-          <div className="p-5">
+          <div className="p-1">
+            <label
+              htmlFor="investigate-link"
+              className="text-xs font-semibold uppercase tracking-widest text-muted"
+            >
+              Paste the link
+            </label>
             <input
+              id="investigate-link"
               type="url"
               value={value}
               onChange={(e) => setValue(e.target.value)}
               placeholder="https://www.instagram.com/p/…"
-              className="w-full rounded-xl border border-stone-300 px-4 py-3 text-sm text-stone-800 outline-none placeholder:text-stone-400 focus:border-orange-500"
+              className="mt-2 w-full rounded-2xl border border-line bg-background/60 px-4 py-3.5 text-sm text-foreground outline-none placeholder:text-muted focus:border-accent"
             />
-            <p className="mt-3 text-xs text-stone-500">
-              Tip: links are often stripped of context. SourceTrail checks the
-              claim behind them.
+            <p className="mt-3 text-xs leading-relaxed text-muted">
+              Links are often stripped of context. SourceTrail checks the claim
+              behind them.
             </p>
           </div>
         ) : null}
 
-        {mode === "image" ? (
-          <div className="space-y-4 p-5">
-            <div>
-              <label
-                htmlFor="image-url"
-                className="text-xs font-semibold uppercase tracking-widest text-stone-400"
-              >
-                Image URL
-              </label>
-              <input
-                id="image-url"
-                type="url"
-                value={value}
-                onChange={(e) => setValue(e.target.value)}
-                placeholder="https://…/photo.jpg"
-                className="mt-1.5 w-full rounded-xl border border-stone-300 px-4 py-3 text-sm text-stone-800 outline-none placeholder:text-stone-400 focus:border-orange-500"
-              />
-              <p className="mt-2 text-xs text-stone-500">
-                Paste a hosted image URL. Local uploads are coming soon.
-              </p>
-            </div>
-            <div>
-              <label
-                htmlFor="image-caption"
-                className="text-xs font-semibold uppercase tracking-widest text-stone-400"
-              >
-                Caption / claim you saw (optional)
-              </label>
-              <textarea
-                id="image-caption"
-                value={caption}
-                onChange={(e) => setCaption(e.target.value)}
-                rows={3}
-                placeholder="e.g. This photo shows the rescue dog after the earthquake!"
-                className="mt-1.5 w-full resize-none rounded-xl border border-stone-300 px-4 py-3 text-sm leading-relaxed text-stone-800 outline-none placeholder:text-stone-400 focus:border-orange-500"
-              />
-              <p className="mt-2 text-xs text-stone-500">
-                The caption becomes the claim SourceTrail investigates against
-                the image&apos;s real origin.
-              </p>
-            </div>
+        {mode === "claim" ? (
+          <div className="p-1">
+            <label
+              htmlFor="investigate-claim"
+              className="text-xs font-semibold uppercase tracking-widest text-muted"
+            >
+              Paste the message, claim or caption
+            </label>
+            <textarea
+              id="investigate-claim"
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              rows={4}
+              placeholder="e.g. This photo shows the damage after the storm!"
+              className="mt-2 w-full resize-none rounded-2xl border border-line bg-background/60 px-4 py-3.5 text-sm leading-relaxed text-foreground outline-none placeholder:text-muted focus:border-accent"
+            />
+          </div>
+        ) : null}
+
+        {isMediaMode ? (
+          <div className="mt-4 border-t border-line pt-4">
+            <label
+              htmlFor="investigate-caption"
+              className="text-xs font-semibold uppercase tracking-widest text-muted"
+            >
+              Caption / claim you saw (optional)
+            </label>
+            <textarea
+              id="investigate-caption"
+              value={caption}
+              onChange={(e) => setCaption(e.target.value)}
+              rows={2}
+              placeholder="e.g. They're saying this is from today — is it?"
+              className="mt-2 w-full resize-none rounded-2xl border border-line bg-background/60 px-4 py-3 text-sm leading-relaxed text-foreground outline-none placeholder:text-muted focus:border-accent"
+            />
+            <p className="mt-2 text-xs leading-relaxed text-muted">
+              Leave it blank and SourceTrail reads the text straight from the
+              image.
+            </p>
           </div>
         ) : null}
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-stone-500">
-          Sends your input to the local SourceTrail API
-          (<code className="font-mono">localhost:8000</code>). No data leaves
-          your machine.
+      <div className="mt-6 rounded-3xl border border-line bg-surface p-5 sm:p-6">
+        <p className="text-xs font-semibold uppercase tracking-widest text-muted">
+          What do you want to trace?
+        </p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          {TRACE_FOCUS_OPTIONS.map((opt) => (
+            <button
+              key={opt.key}
+              type="button"
+              onClick={() => setFocus(opt.key)}
+              aria-pressed={focus === opt.key}
+              className={`rounded-2xl border p-4 text-left transition-colors ${
+                focus === opt.key
+                  ? "border-accent bg-accent/10"
+                  : "border-line bg-background/60 hover:border-white/25"
+              }`}
+            >
+              <span className="text-xl" aria-hidden="true">
+                {opt.key === "origin"
+                  ? "🧬"
+                  : opt.key === "context"
+                    ? "🧩"
+                    : "🔎"}
+              </span>
+              <p className="mt-2 text-sm font-semibold text-foreground">
+                {opt.question}
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-muted">
+                {opt.hint}
+              </p>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+        <p className="text-xs text-muted">
+          Sends your input to the local SourceTrail API (localhost:8000). No
+          data leaves your machine.
         </p>
         <button
           type="button"
-          onClick={start}
-          disabled={submitting || !value.trim()}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-orange-600 px-6 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60"
+          onClick={handleStart}
+          disabled={submitting || uploading || !value.trim()}
+          className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-accent px-7 text-sm font-bold text-background shadow-[0_0_24px_rgb(180_255_58_/_0.2)] transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {submitting ? "Investigating…" : "Start Investigation"}
-          {!submitting ? <span aria-hidden="true">→</span> : null}
+          Trace it
+          <span aria-hidden="true">→</span>
         </button>
       </div>
-
-      {error ? (
-        <div className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-4">
-          <p className="text-sm font-semibold text-amber-900">
-            Could not reach the SourceTrail API.
-          </p>
-          <p className="mt-1 text-sm text-amber-800">
-            Make sure the backend is running on{" "}
-            <code className="font-mono">localhost:8000</code>, or continue with
-            the bundled demo investigation.
-          </p>
-          <button
-            type="button"
-            onClick={continueWithDemo}
-            className="mt-3 inline-flex h-10 items-center justify-center gap-2 rounded-full bg-amber-900 px-5 text-sm font-semibold text-amber-50 transition-colors hover:bg-amber-950"
-          >
-            Continue with demo data
-          </button>
-        </div>
-      ) : null}
     </div>
   );
 }

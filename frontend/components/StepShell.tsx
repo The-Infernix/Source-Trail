@@ -22,21 +22,21 @@ export default function StepShell({
     <div className="flex flex-1 flex-col">
       <Header step={step} />
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6">
-        <p className="text-sm font-semibold uppercase tracking-widest text-orange-600">
+        <p className="text-sm font-semibold uppercase tracking-widest text-accent">
           {eyebrow}
         </p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-stone-900">
+        <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground">
           {title}
         </h1>
         {subtitle ? (
-          <p className="mt-3 max-w-xl text-base leading-relaxed text-stone-600">
+          <p className="mt-3 max-w-xl text-base leading-relaxed text-muted">
             {subtitle}
           </p>
         ) : null}
         <div className="mt-8">{children}</div>
       </main>
       {footer ? (
-        <footer className="border-t border-stone-200">
+        <footer className="border-t border-line">
           <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 px-4 py-5 sm:px-6">
             {footer}
           </div>

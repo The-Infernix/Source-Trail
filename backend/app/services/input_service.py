@@ -16,6 +16,7 @@ class RawInput(BaseModel):
     extracted_text: str | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
     visual_reference: str | None = None
+    media_bytes: bytes | None = None
 
 
 class NormalizedInput(BaseModel):
@@ -31,6 +32,7 @@ class NormalizedInput(BaseModel):
     extracted_text: str | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
     visual_reference: str | None = None
+    media_bytes: bytes | None = None
 
 
 def clean_text(value: str | None) -> str:
@@ -65,4 +67,5 @@ def normalize_input(raw: RawInput) -> NormalizedInput:
         extracted_text=extracted,
         metadata=dict(raw.metadata),
         visual_reference=visual_reference,
+        media_bytes=raw.media_bytes,
     )

@@ -36,9 +36,15 @@ class PhaseEOutput(BaseModel):
 
     Detect and explain contextual differences. Deliberately has no
     assessment/verdict field.
+
+    ``origin_found`` is True only when the origin being compared was verified
+    as the same media (a SAME_MEDIA edge connects it to the submitted media).
+    A source that is merely about the same subject is not an origin, and
+    without a verified origin no context comparison is performed.
     """
 
     original: ContextPair
     current: ContextPair
     comparisons: list[ContextComparison] = []
+    origin_found: bool = False
     notes: list[str] = []

@@ -18,6 +18,9 @@ out/
 session-*.md
 *.xlsx
 
+# Uploaded media (runtime data, not source)
+uploads/
+
 # OS
 Thumbs.db
 Desktop.ini

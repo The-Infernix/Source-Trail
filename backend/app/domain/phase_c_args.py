@@ -8,3 +8,4 @@ class PhaseCArgs(BaseModel):
 
     phase_b_output: PhaseBOutput
     language: str | None = None
+    suggested_queries: list[str] = []

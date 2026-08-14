@@ -21,7 +21,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import httpx
 
-from app.adapters.image_hashing import perceptual_hash_url
+from app.adapters import image_hashing
 from app.domain.context import SourceContext
 from app.domain.image_search import ImageSearchResult, MediaSearchResponse
 from app.interfaces.image_search_provider import ImageSearchProvider
@@ -212,7 +212,7 @@ class RealImageSearchProvider(ImageSearchProvider):
         self, media_url: str, *, max_results: int = 10
     ) -> MediaSearchResponse:
         retrieved_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
-        query_hash = perceptual_hash_url(self._client, media_url)
+        query_hash = image_hashing.perceptual_hash_url(self._client, media_url)
         notes: list[str] = []
         if not query_hash:
             notes.append(
@@ -243,6 +243,75 @@ class RealImageSearchProvider(ImageSearchProvider):
 
         return MediaSearchResponse(
             media_url=media_url,
+            results=matches[:max_results],
+            notes=notes,
+            query_hash=query_hash,
+        )
+
+    def search_image_bytes(
+        self,
+        data: bytes,
+        *,
+        filename: str = "upload.jpg",
+        content_type: str = "image/jpeg",
+        max_results: int = 10,
+    ) -> MediaSearchResponse:
+        """Reverse-image search with raw image bytes (Yandex multipart upload).
+
+        Used for locally uploaded media: the file lives on localhost, which
+        Yandex cannot fetch, so the bytes are POSTed directly under the
+        `upfile` field Yandex expects for file uploads.
+        """
+        retrieved_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        query_hash = ""
+        if image_hashing.available():
+            try:
+                query_hash = image_hashing.dhash(data)
+            except Exception:
+                query_hash = ""
+        notes: list[str] = []
+        if not query_hash:
+            notes.append(
+                "Query image could not be decoded; no query hash computed."
+            )
+
+        try:
+            response = self._client.post(
+                _YANDEX_URL,
+                params={"rpt": "imageview"},
+                files={"upfile": (filename, data, content_type)},
+            )
+        except httpx.HTTPError as exc:
+            notes.append(
+                f"Yandex image search unreachable ({exc}); "
+                "no visual matches could be retrieved from this network."
+            )
+            return MediaSearchResponse(
+                media_url=filename,
+                results=[],
+                notes=notes,
+                query_hash=query_hash,
+            )
+
+        matches: list[ImageSearchResult] = []
+        if response.status_code == 200:
+            matches = self._parse(response.text, retrieved_at)
+        if not matches and response.status_code != 200:
+            notes.append(
+                f"Yandex image search unreachable (HTTP {response.status_code}); "
+                "no visual matches could be retrieved from this network."
+            )
+        elif "captcha" in response.text.lower():
+            notes.append("Yandex image search served a bot check; no matches parsed.")
+        elif not matches:
+            notes.append("Yandex image search returned no matches.")
+        else:
+            notes.append(
+                f"Yandex image search returned {len(matches)} visual match(es)."
+            )
+
+        return MediaSearchResponse(
+            media_url=filename,
             results=matches[:max_results],
             notes=notes,
             query_hash=query_hash,
@@ -292,9 +361,9 @@ class RealImageSearchProvider(ImageSearchProvider):
                 context=_context_from_match(title, image_url, domain),
             )
             if self._hash_matches and image_url:
-                match.perceptual_hash = perceptual_hash_url(self._client, image_url)
+                match.perceptual_hash = image_hashing.perceptual_hash_url(self._client, image_url)
             elif not image_url and copy_urls:
-                match.perceptual_hash = perceptual_hash_url(self._client, copy_urls[0])
+                match.perceptual_hash = image_hashing.perceptual_hash_url(self._client, copy_urls[0])
             results.append(match)
         return results
 

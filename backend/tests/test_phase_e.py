@@ -2,7 +2,7 @@ from app.adapters.deterministic_context_analyzer import DeterministicContextAnal
 from app.domain.claim import StructuredClaim
 from app.domain.context import SourceContext
 from app.domain.phase_b import PhaseBOutput
-from app.domain.phase_d import PhaseDOutput, SourceTrail, TrailNode
+from app.domain.phase_d import PhaseDOutput, SourceTrail, TrailEdge, TrailNode
 from app.domain.phase_e_args import PhaseEArgs
 from app.services.phase_e_pipeline import run
 
@@ -33,26 +33,38 @@ CURRENT = SourceContext(
 )
 
 
-def _args(original: SourceContext | None = ORIGINAL, current: SourceContext | None = CURRENT):
-    pb = PhaseBOutput(structured_claim=CLAIM, claims=[CLAIM.claim])
-    trail = SourceTrail(
+def _trail(original: SourceContext | None, current: SourceContext | None) -> SourceTrail:
+    return SourceTrail(
         nodes=[
             TrailNode(id="src_origin", label="Original", kind="origin", context=original),
             TrailNode(id="src_current", label="Current", kind="social", context=current),
-        ]
+        ],
+        edges=[
+            TrailEdge(
+                from_id="src_current",
+                to_id="src_origin",
+                relationship="SAME_MEDIA",
+                confidence=0.95,
+                evidence=["matching_quote_text"],
+            )
+        ],
     )
-    return PhaseEArgs(phase_b_output=pb, phase_d_output=PhaseDOutput(trail=trail))
+
+
+def _args(original: SourceContext | None = ORIGINAL, current: SourceContext | None = CURRENT):
+    pb = PhaseBOutput(structured_claim=CLAIM, claims=[CLAIM.claim])
+    return PhaseEArgs(
+        phase_b_output=pb,
+        phase_d_output=PhaseDOutput(trail=_trail(original, current)),
+    )
 
 
 def _args_with(claim: StructuredClaim, original: SourceContext, current: SourceContext):
     pb = PhaseBOutput(structured_claim=claim, claims=[claim.claim])
-    trail = SourceTrail(
-        nodes=[
-            TrailNode(id="src_origin", label="Original", kind="origin", context=original),
-            TrailNode(id="src_current", label="Current", kind="social", context=current),
-        ]
+    return PhaseEArgs(
+        phase_b_output=pb,
+        phase_d_output=PhaseDOutput(trail=_trail(original, current)),
     )
-    return PhaseEArgs(phase_b_output=pb, phase_d_output=PhaseDOutput(trail=trail))
 
 
 def _comparisons(output):
@@ -112,7 +124,28 @@ def test_identifies_original_and_current_context():
 def test_missing_context_yields_no_comparisons():
     output = run(_args(original=None, current=None))
     assert output.comparisons == []
+    assert output.origin_found is False
     assert output.notes
+
+
+def test_origin_without_media_match_is_not_compared():
+    pb = PhaseBOutput(structured_claim=CLAIM, claims=[CLAIM.claim])
+    trail = SourceTrail(
+        nodes=[
+            TrailNode(id="src_origin", label="Related article", kind="origin", context=ORIGINAL),
+            TrailNode(id="src_current", label="Current", kind="social", context=CURRENT),
+        ]
+    )
+    output = run(PhaseEArgs(phase_b_output=pb, phase_d_output=PhaseDOutput(trail=trail)))
+    assert output.comparisons == []
+    assert output.origin_found is False
+    assert any("same media" in note for note in output.notes)
+
+
+def test_origin_found_when_media_matched():
+    output = run(_args())
+    assert output.origin_found is True
+    assert output.comparisons
 
 
 def test_no_verdict_field():

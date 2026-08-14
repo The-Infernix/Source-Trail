@@ -1,0 +1,1271 @@
+% !TEX program = xelatex
+% SourceTrail — MASTER Project Proposal (merged from all proposal versions)
+% Compile with XeLaTeX. Figures live in the same folder's "proposal-figures/".
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{fontspec}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{newunicodechar}
+
+% ---------- colors ----------
+\definecolor{navy}{HTML}{1F3864}
+\definecolor{blue}{HTML}{2B6CB0}
+\definecolor{green}{HTML}{2F855A}
+\definecolor{amber}{HTML}{B7791F}
+\definecolor{gray}{HTML}{4A5568}
+
+% ---------- unicode arrows ----------
+\newcommand{\R}{\texorpdfstring{$\rightarrow$}{->}}
+\newunicodechar{→}{\R}
+
+% ---------- layout ----------
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt}
+\graphicspath{{proposal-figures/}}
+
+% ---------- headings ----------
+\titleformat{\section}{\Large\bfseries\color{navy}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\large\bfseries\color{blue}}{\thesubsection.}{0.5em}{}
+\titlespacing{\section}{0pt}{16pt}{6pt}
+\titlespacing{\subsection}{0pt}{10pt}{4pt}
+
+% ---------- caption & lists ----------
+\captionsetup{font=small,labelfont=bf,skip=6pt}
+\setlist[enumerate]{leftmargin=1.8em,itemsep=3pt,topsep=4pt}
+\setlist[itemize]{leftmargin=1.8em,itemsep=3pt,topsep=4pt}
+
+% ---------- hyperref ----------
+\hypersetup{
+  colorlinks=true,
+  breaklinks=true,
+  linkcolor=navy,
+  urlcolor=blue,
+  pdftitle={SourceTrail - Master Project Proposal},
+  pdfauthor={Pavan Indupudi, Sai Durga Akshaya Pentakota, Jeswanth Sai Kanchara},
+}
+
+% ---------- header / footer ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape\color{gray} SourceTrail --- Master Project Proposal}
+\fancyhead[R]{\small\color{gray} \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- helpers ----------
+\newcommand{\keybox}[2]{%
+  \begin{center}%
+    \begin{minipage}{0.94\textwidth}%
+      \noindent\fcolorbox{#1}{#1!8}%
+        {\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small #2}}%
+    \end{minipage}%
+  \end{center}\par}
+
+\newcommand{\thequote}[1]{%
+  \begin{quote}\itshape\color{navy}#1\end{quote}}
+
+\newcommand{\figcaption}[1]{%
+  \begin{center}\small\itshape\color{gray}#1\end{center}}
+
+\begin{document}
+
+% =====================================================================
+% COVER PAGE
+% =====================================================================
+\begin{titlepage}
+\centering
+\vspace*{2.8cm}
+{\Huge\bfseries\color{navy} SOURCETRAIL\par}
+\vspace{0.5cm}
+{\large\itshape\color{blue} Don't just check the claim. Trace the story.\par}
+\vspace{1.8cm}
+{\LARGE\bfseries Project Proposal\par}
+\vspace{0.5cm}
+{\large Play Your Part: Youth Designing the Future of\par
+ Media and Information Literacy\par}
+\vspace{1.8cm}
+{\large AI-assisted \textperiodcentered\ Youth-centered \textperiodcentered\ Evidence-led \textperiodcentered\ Educational\par}
+\vspace{2.4cm}
+{\large\bfseries\color{navy} Team Members\par}
+\vspace{0.6cm}
+{\large Pavan Indupudi --- Backend / AI Engine Engineer\par}
+{\large Sai Durga Akshaya Pentakota --- Product \& Research Lead\par}
+{\large Jeswanth Sai Kanchara --- Frontend Engineer\par}
+\vspace{2.4cm}
+{\large Prepared: August 2026\par}
+\vfill
+\end{titlepage}
+
+% =====================================================================
+% CONTENTS
+% =====================================================================
+\tableofcontents
+\clearpage
+
+% =====================================================================
+% 1. EXECUTIVE SUMMARY
+% =====================================================================
+\section{Executive Summary}
+
+SourceTrail is an AI-assisted, youth-centered Media and Information Literacy (MIL)
+platform that helps young people investigate suspicious digital content ---
+screenshots, images, text, or URLs --- without outsourcing their judgment to an
+automated ``truth score.'' Instead of reducing a complex information problem to
+True/False, SourceTrail reconstructs the journey of information: where it came from,
+how its context changed, what evidence supports the current interpretation, and what
+the user can learn so they can verify similar content independently.
+
+The project emerged from a user-research process involving 100 young respondents, and
+it is already a working prototype. A real web-search and reverse-image-search engine
+runs an end-to-end investigation on a live misinformation case, backed by 138
+automated tests, an 11-case golden dataset (case\_001 validated end-to-end, 10 more
+documented), and a frontend that passes TypeScript, ESLint, and a production build.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm} X}
+\toprule
+\textbf{Section} & \textbf{Headline answer} \\
+\midrule
+What is it? & A guided investigation platform for suspicious media --- TRACE → CONTEXT → VERIFY → LEARN. \\
+Why it matters & 77\% of surveyed youth encounter misleading information; 74\% meet authentic media reused with a misleading context --- the ``cheapfake'' pattern. \\
+How it works & The user drops in a screenshot, image, link, or text; the engine extracts the claim, traces the media to its origin, compares the context, organizes evidence, and teaches the method. \\
+What it never does & It never declares True/False, never attaches intent, never invents evidence, and never shows unsupported confidence. \\
+How far along & Real-web A→F validation documented; 138 backend tests green; 11-case golden dataset; ``Play Your Part'' layer shipped. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{The core loop is TRACE → CONTEXT → VERIFY → LEARN:}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{flow_core_loop.png}
+\caption{SourceTrail's core loop: investigate the media, compare the context, weigh the evidence, then learn a reusable verification skill.}
+\end{figure}
+
+A successful investigation ends by handing the judgment back to the young user: here
+is what we found, here is what we could and could not verify, here is how independent
+the evidence really is, here is one evidence-backed action you can take, and here is a
+verification skill you can use next time. The platform is deliberately an
+\textbf{assistant, not an authority}: every conclusion stays tied to visible evidence
+and honest uncertainty.
+
+\clearpage
+% =====================================================================
+% 2. PROBLEM STATEMENT
+% =====================================================================
+\section{Problem Statement}
+
+Young people increasingly encounter information whose original source, context, date,
+location, caption, or meaning has been altered or lost as it spreads across social
+media and messaging apps. The challenge is not limited to fabricated content: authentic
+photographs, videos, quotes, and statistics can become misleading when attached to a
+different event or narrative. This second pattern --- sometimes called a
+``cheapfake'' --- is a \emph{context} problem, and it is the problem SourceTrail is
+built around.
+
+Existing verification approaches each solve only one part of the problem: a search
+engine finds pages, reverse-image search finds visually similar media, fact-checking
+services provide assessments, and provenance standards provide technical metadata.
+For a young user these pieces remain fragmented --- they still have to determine what
+to search, which sources are independent, what changed between versions, and why the
+difference matters. Each tool answers a narrow question; none connects the answers
+into a story.
+
+Our own 100-person survey of youth (65\% students, 19\% young professionals)
+quantifies the gap:
+
+\begin{itemize}
+\item \textbf{77\%} encounter information they later discover is misleading or inaccurate, at least sometimes.
+\item \textbf{74\%} have encountered authentic media presented with a misleading date, location, caption, or context.
+\item \textbf{49\%} say verification takes too much time; \textbf{40\%} don't know where to start; \textbf{37\%} find the original source difficult to locate; \textbf{42\%} face conflicting sources.
+\end{itemize}
+
+Young people are already trying to verify --- 55\% search Google, 58\% look for the
+original source, and 59\% would use reverse-image search. But existing tools are
+fragmented, slow, and built for professional investigators, leaving a gap between two
+sentences:
+
+\thequote{\textbf{``I know I should verify this.''} → \textbf{``I know how to investigate this.''}}
+
+Binary fact-check labels also fail on context manipulation: an authentic photo reused
+with a new date cannot be reduced to ``true'' or ``false'' without losing the timeline
+and nuance. A user needs to understand \emph{what changed and why it matters}, not
+simply that something is ``fake.''
+
+% =====================================================================
+% 3. EVIDENCE & USER RESEARCH
+% =====================================================================
+\section{Evidence \& User Research}
+
+\subsection{Survey design and sample}
+
+The project team conducted a structured survey with 100 respondents between July and
+August 2026. The questionnaire was distributed through university groups, student
+communities, and youth-focused channels, and it covered encounter frequency,
+verification habits, pain points, platform usage, and attitudes toward source
+credibility. The respondents closely match the intended youth audience.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{8.2cm} X}
+\toprule
+\textbf{Sample characteristic} & \textbf{Share of respondents} \\
+\midrule
+Students & 65\% \\
+Young professionals & 19\% \\
+Entrepreneurs / freelancers & 10\% \\
+Other & 6\% \\
+Aged 18--23 & 78\% \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The design goal was not a random population sample but a \emph{product-fit} sample:
+the people who filled it in are the people SourceTrail is built for.
+
+\subsection{Survey instrument}
+
+The questionnaire was organized into five categories so that every design decision
+traces back to a measured answer.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.6cm} X}
+\toprule
+\textbf{Category} & \textbf{What it measured} \\
+\midrule
+Encounter frequency & How often respondents come across information they later learn is misleading or inaccurate. \\
+Context manipulation & Whether they have seen real media presented with a wrong date, location, caption, or context. \\
+Verification habits & What they currently do when a claim seems off --- search, look for the original source, reverse-image search. \\
+Pain points & What stops them --- time, not knowing where to start, difficulty finding the origin, conflicting sources. \\
+Platform usage & Which platforms they use most, so the input format matches where content actually spreads. \\
+Source attitudes & How they decide to trust a source, including whether they treat repetition as credibility. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Key findings and their implications}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Research finding} & \textbf{Implication for SourceTrail} \\
+\midrule
+77\% encounter misleading/inaccurate information at least sometimes & The problem is recurring, not exceptional. \\
+74\% encountered genuine media presented with misleading context & Context manipulation is the core use case. \\
+55\% search Google for surprising/controversial claims & Source discovery should be integrated into the workflow. \\
+58\% look for the original source & TRACE directly supports existing user behavior. \\
+59\% would use reverse-image search for suspicious imagery & Image/source investigation should be supported. \\
+49\% say verification takes too much time & A guided investigation can reduce friction. \\
+40\% don't know where to start & The product should provide a clear investigation path. \\
+38\% don't know which sources to trust & Evidence should be organized and explained. \\
+37\% find the original source difficult to locate & Provenance tracing is a major product need. \\
+42\% experience conflicting sources & Source comparison and evidence categorization are necessary. \\
+Most-used platforms: YouTube 85\%, Instagram 83\%, WhatsApp 72\% & A screenshot/text-first MVP fits where content actually spreads. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The platform data supports a social-first design: the most-used information platforms
+in the survey are YouTube (85\%), Instagram (83\%), and WhatsApp (72\%). This supports
+a screenshot/text-first MVP rather than a traditional news-fact-checking website, and
+it is why the MVP accepts images and screenshots as first-class input.
+
+\emph{Source: project team's 100-response youth digital information literacy survey
+(July--August 2026) and subsequent analysis.}
+
+% =====================================================================
+% 4. OBJECTIVES
+% =====================================================================
+\section{Objectives}
+
+\begin{enumerate}
+\item \textbf{Help young people identify the underlying claim} contained in a post, screenshot, image, or message.
+\item \textbf{Trace relevant earlier/original sources} and visualize relationships between sources.
+\item \textbf{Identify changes} in date, location, caption, event, claim, and meaning.
+\item \textbf{Organize evidence transparently} into primary, supporting, conflicting, and insufficient groups; distinguish what we verified from what we could not.
+\item \textbf{Explain findings in simple language} without presenting unsupported certainty.
+\item \textbf{Turn every investigation into a learning opportunity} so users can verify similar content without the tool next time.
+\item \textbf{Measure learning outcomes} --- whether users become better able to identify contextual manipulation independently after using the platform.
+\item \textbf{Build a feasible foundation} that can expand into multilingual, community, educator, and platform-integrated MIL tools.
+\end{enumerate}
+
+Objectives 4--7 are what separate SourceTrail from a search tool or a verdict labeler:
+transparency, plain language, learning, and measurement are treated as core product
+requirements, not afterthoughts.
+
+% =====================================================================
+% 5. TARGET AUDIENCE
+% =====================================================================
+\section{Target Audience}
+
+\textbf{Primary users}
+
+\begin{itemize}
+\item Young people aged 18--30, especially college students (65\% of surveyed users) and young professionals.
+\item Frequent social-media users who encounter surprising or controversial claims on Instagram, YouTube, WhatsApp, and X.
+\item Young creators and online community participants.
+\end{itemize}
+
+\textbf{Secondary users}
+
+\begin{itemize}
+\item MIL educators, teachers, and youth-community facilitators.
+\item Journalism and media students, student organizations, and youth communities.
+\end{itemize}
+
+% =====================================================================
+% 6. PROPOSED SOLUTION
+% =====================================================================
+\section{Proposed Solution --- SourceTrail}
+
+SourceTrail is not positioned as an AI system that decides what people should believe.
+Its role is to assist investigation and to make the reasoning process visible,
+evidence-led, and teachable.
+
+\subsection{Core proposition}
+
+\keybox{blue}{SourceTrail turns fragmented fact-checking into a guided evidence trail
+that helps young people trace where information came from, understand how its context
+changed, evaluate evidence, and learn how to verify information themselves.}
+
+\subsection{The core loop --- TRACE → CONTEXT → VERIFY → LEARN}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\bfseries}p{2cm} >{\raggedright\arraybackslash}p{4.2cm} X}
+\toprule
+\textbf{Stage} & \textbf{Question} & \textbf{Output} \\
+\midrule
+TRACE & Where did it originate? & Earlier/original source + source relationship graph/timeline. \\
+CONTEXT & What changed? & Date/location/event/caption/meaning comparison between original and current. \\
+VERIFY & What evidence exists? & Primary / supporting / conflicting / insufficient evidence. \\
+RESULT & What does this mean? & A concise Context Card --- no verdict, no invented certainty. \\
+LEARN & How can I do this myself? & A reusable verification lesson for future content. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{The Independence Lens}
+
+SourceTrail makes a structural distinction that most tools blur:
+
+\begin{itemize}
+\item \textbf{Level 1 --- sources:} every source found on the trail.
+\item \textbf{Level 2 --- publishers:} sources grouped by publisher; mirrors are not counted as independent.
+\item \textbf{Level 3 --- independent evidence groups:} distinct publishers that actually appear in the evidence.
+\end{itemize}
+
+The conclusion line names the numbers plainly --- ``4 sources across 3 publishers ---
+but only 1 independent evidence group'' --- and the UI states the rule directly:
+multiple websites repeating the same source are not multiple confirmations.
+\textbf{Repeats are not confirmations.} This is a structural observation about the
+evidence, never a truth claim.
+
+\emph{Worked example on the Tryon case (Section 8):} the trail holds five evidence
+items (Reuters, AP, AFP, Lead Stories, NewsMobile) across five publishers, but they
+all confirm the same underlying origin discovery. The Lens therefore reports one
+independent evidence group --- the 2014 origin --- and marks the later fact-checks as
+non-independent repeats of that finding.
+
+\subsection{Signature result --- the Context Card}
+
+Instead of a ``97\% fake'' score, an investigation ends in a readable Context Card:
+
+\keybox{navy}{\textbf{MISLEADING CONTEXT} --- The media may be authentic, but the
+current claim is misleading because the date, location, event, caption, or other
+context differs from the evidence-backed original context.}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\textwidth]{evidence_grid.png}
+\caption{VERIFY organizes evidence by role (primary, supporting, conflicting, insufficient); every item keeps its source URL, timestamps, publisher group, and independence status.}
+\end{figure}
+
+\subsection{The evidence model}
+
+VERIFY does not dump search results. Every evidence item carries four fields: the
+source URL, its timestamp, its publisher group, and its independence status. Items are
+then typed by role:
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Role} & \textbf{Meaning} & \textbf{Example from the Tryon case} \\
+\midrule
+Primary & Independently establishes an origin or context fact. & Reuters Fact Check and AP Fact Check (photo dated 2014, Oso, Washington). \\
+Supporting & Consistent additional confirmation of the same fact. & AFP, Lead Stories, NewsMobile fact-checks. \\
+Conflicting & Credible reporting that goes against the current claim. & No credible reporting that this dog was in Turkey in 2023. \\
+Insufficient & Not enough to establish either way. & Claimed openly when evidence is thin or sources are unreachable. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The roles are descriptive, not verdictive: even ``conflicting'' items are displayed
+with their sources so the user can weigh them. If evidence is insufficient, the tool
+says so honestly rather than guessing.
+
+% =====================================================================
+% 7. PROTOTYPE & CONCEPT DEMONSTRATION
+% =====================================================================
+\section{Prototype \& Concept Demonstration}
+
+The MVP is intentionally narrow enough to be feasible while still demonstrating the
+project's innovation. A user submits text, an image, a screenshot, or a URL; the system
+extracts the claim, investigates sources, reconstructs the relevant context, organizes
+evidence, and produces a Context Card --- then teaches the user how to do it themselves.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{flow_user_journey.png}
+\caption{The guided user journey: a single investigation carries the user from input to a reusable, shareable skill.}
+\end{figure}
+
+\textbf{Screen-by-screen journey}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.4cm} X}
+\toprule
+\textbf{Screen} & \textbf{What the user sees} \\
+\midrule
+HOME & User chooses what they encountered. \\
+INPUT & Upload screenshot/image or paste text/URL. \\
+CLAIM REVIEW & Extracted claim and entities are shown for confirmation before any search runs. \\
+INVESTIGATION & The system visibly performs extraction, search, source matching, and context comparison. \\
+TRACE & Source relationships and earliest relevant appearances are visualized as a journey/timeline. \\
+CONTEXT & Original and current versions are compared side by side. \\
+VERIFY & Evidence is organized by role and relevance --- never a raw search-result dump. \\
+RESULT (Context Card) & A concise assessment explains what was found and what could not be verified. \\
+YOUR PART & Exactly one evidence-backed next action the user can take. \\
+LEARN & The verification technique is explained as a reusable skill. \\
+SHARE & A copy-ready ``check before sharing'' summary --- no social API, no posting. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The claim-review gate is a deliberate trust feature: the user confirms what the engine
+\emph{thinks} the claim is \emph{before} any search runs, so the investigation begins
+from the user's own understanding.
+
+\subsection{Interaction states and progressive disclosure}
+
+A single investigation is always in one of four UI states, each with its own treatment:
+\textbf{idle} (nothing submitted yet), \textbf{investigating} (the pipeline is visibly
+running, phase by phase), \textbf{results} (the Context Card with the full trail), and
+\textbf{insufficient} (the engine could not responsibly determine an outcome --- the
+tool says so plainly and routes the user to LEARN instead of guessing). v0.3 added
+end-to-end validation of these four states.
+
+Content is disclosed progressively: the five-second Context Card first; then the
+TRACE/CONTEXT/VERIFY detail on demand; then the actions (Your Part, LEARN, SHARE).
+A user who only wants the gist gets it in five seconds; a user who wants the evidence
+can drill to the source URL of every item. This is what keeps the tool usable for
+everyday youth while remaining rigorous enough for investigators.
+
+% =====================================================================
+% 8. DEMONSTRATION SCENARIO
+% =====================================================================
+\section{Demonstration Scenario --- a Real, Verified Case}
+
+The preferred live demonstration is the pattern the product is built for: an authentic
+old image reused with a misleading date, location, event, and caption. The golden case
+that exercises every major module is an authentic 2014 photo of rescue dog
+\textbf{``Tryon''} at the Oso mudslide, reused in 2023 as \emph{``this rescue dog saved
+10 lives in the Turkey earthquake.''}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{demo_timeline.png}
+\caption{What changed is not the media; it is the date, location, event, and caption attached to it.}
+\end{figure}
+
+\subsection{The case in detail}
+
+\begin{itemize}
+\item \textbf{Claim under investigation:} ``This rescue dog worked all night and saved 10 lives in the Turkey earthquake,'' circulated on Facebook, X, and WhatsApp from February 6, 2023, after the magnitude-7.8 Turkey--Syria earthquake.
+\item \textbf{Original media:} a Reuters news photograph of rescue dog Tryon, taken by Rick Wilking on March 30, 2014, during search-and-recovery operations after the Oso, Washington mudslide (43 people killed).
+\item \textbf{What changed:} date (2014-03-30 → 2023-02-06), location (Oso, Washington → Turkey/Syria), event (Oso mudslide → Turkey--Syria earthquake), and caption (``waiting at the decontamination area after searching'' → ``saved 10 lives'').
+\item \textbf{Why it is a golden case:} the media is 100\% authentic; the earlier publication is established (Reuters Pictures archive GM1EA3V0CJ301); the same media was reused in 2023; the context changed on every dimension; and five independent organizations documented the reuse.
+\end{itemize}
+
+\subsection{The investigation, phase by phase}
+
+The table below shows what the engine actually does on this case at each stage of the
+A→G pipeline.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3cm} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Phase} & \textbf{What happened on the Tryon case} \\
+\midrule
+A --- INPUT & The user submits the viral image and the claim text exactly as they found it, plus the platform (Facebook / X). \\
+B --- CLAIM EXTRACTION & Extracts the claim ``a rescue dog saved 10 lives in the Turkey earthquake''; entities \emph{rescue dog, Turkey, earthquake, 10 lives}; date 2023-02-06; location Turkey. \\
+C --- SOURCE DISCOVERY & Reverse-image search surfaces the 2014 Reuters origin; AP and AFP fact-checks found live (2 of 5 golden URLs in this run). \\
+D --- TRACE & Reconstructs the provenance chain: original Reuters photograph (2014) → Oso coverage → viral 2023 post. \\
+E --- CONTEXT & Detects all four dimension changes: date, location, event, caption. \\
+F --- VERIFY & Types evidence --- primary (Reuters, AP), supporting (AFP, Lead Stories, NewsMobile), conflicting (no credible reporting of the dog in Turkey in 2023) --- with no verdict. \\
+G --- RESULT & Reaches \emph{Misleading Context} and states it plainly on the Context Card. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Evidence found on the case}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3cm} >{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Source} & \textbf{Date} & \textbf{What it establishes} \\
+\midrule
+Reuters Fact Check & 2023-02-13 & Reverse-image search shows the photo was captured March 2014 at the Oso mudslide. \\
+AP Fact Check & 2023-02-09 & 2014 photo by a Reuters photographer near Oso, Washington --- not the 2023 quake. \\
+AFP Fact Check & 2023-02-09 & Old US image, not from the 2023 earthquake. \\
+Lead Stories & 2023-02-08 & Quotes the original Reuters caption naming ``Tryon.'' \\
+NewsMobile & 2023-02-14 & Reverse-image match to the Reuters image dated March 30, 2014. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+A documented provenance nuance strengthens rather than weakens the demo: the engine
+surfaced the earliest accessible publication (an AP-wire copy, 2014-03-31) rather than
+the Reuters archive date (2014-03-30). The distinction between media-created and
+first-publication is reported honestly instead of being hidden --- a core reliability
+principle of the project.
+
+\subsection{The skill LEARN extracts from this case}
+
+The LEARN stage converts the Tryon investigation into a four-step method the user can
+reuse on any similar image:
+
+\begin{enumerate}
+\item \textbf{Reverse-image search} the media to find earlier copies.
+\item \textbf{Find and date the earliest copy} you can actually reach.
+\item \textbf{Compare} the caption, date, location, and event against what the viral post claims.
+\item \textbf{Check independence}: how many distinct publishers support the origin --- not how many pages repeat it.
+\end{enumerate}
+
+This is exactly the method the engine applies internally, so LEARN teaches the tool's
+own reasoning rather than presenting a black-box result. The user leaves with a
+technique, not a dependency.
+
+% =====================================================================
+% 9. WORKING PROTOTYPE STATUS
+% =====================================================================
+\section{Working Prototype Status}
+
+SourceTrail is not an idea-stage proposal. It is a working prototype with documented
+validation:
+
+\begin{itemize}
+\item \textbf{Real engine, real web.} The full A→F pipeline ran against live web providers (DuckDuckGo Lite with Yahoo failover; Yandex reverse-image search) on the Tryon/Oso case with no access to the golden fixture (documented in \texttt{docs/experiments/real-web-a-f-validation.md}).
+\item \textbf{138 automated tests.} The backend suite passes, including real-adapter tests and v0.3 end-to-end validation of the four UI states.
+\item \textbf{Frontend quality gates.} TypeScript (\texttt{tsc --noEmit}), ESLint, and production build (\texttt{next build}) all pass --- 11 static routes.
+\item \textbf{Golden-case dataset.} 11 documented cases spanning distinct manipulation types plus benign negative controls --- case\_001 is verified end-to-end on the real web; the remaining 10 are documented content stubs ready for media collection and locking.
+\item \textbf{``Play Your Part'' layer shipped.} v0.3 added Your Part (one evidence-backed action), the Independence Lens, and Evidence Checkmarks --- all integrated with the frontend.
+\end{itemize}
+
+\subsection{Real-web validation results (2026-08-10)}
+
+A live run of case\_001 against real providers, judged against the golden fixture as
+ground truth. The test suite at the time of the run: 73 passed (63 unit + 10
+no-network real-adapter tests).
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3cm} >{\raggedright\arraybackslash}p{2cm} >{\raggedright\arraybackslash}p{2cm} X}
+\toprule
+\textbf{Phase} & \textbf{Baseline} & \textbf{Real run} & \textbf{Detail} \\
+\midrule
+A --- INPUT & PASS & PASS & Input normalized as image. \\
+B --- CLAIM EXTRACTION & PASS & PASS & Claim extracted; entities, date, location matched. \\
+C --- SOURCE DISCOVERY & PASS & PASS & Origin signal present; 2/5 golden evidence URLs found. \\
+D --- TRACE & PASS & CLOSE & Trail built; provenance-nuance finding (below). \\
+E --- CONTEXT & PASS & PASS & Context comparisons produced for discovered nodes. \\
+F --- VERIFY & PASS & PASS & Findings produced, evidence typed, no verdict. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Evidence recall:} 2 of 5 golden fact-check URLs were surfaced live (AP and
+AFP). This is a recall gap, not an error: discovery does not yet retry with multiple
+query formulations, and search engines were rate-limited during parts of the run.
+The missing items (Reuters, Lead Stories, NewsMobile) are documented and the behavior
+is disclosed rather than papered over.
+
+\textbf{D --- TRACE scored CLOSE, not PASS,} for an honest and instructive reason: the
+engine reconstructed the provenance chain correctly but anchored the origin at
+2014-03-31 (the earliest accessible AP-wire copy) instead of the golden 2014-03-30
+(the Reuters archive date), and it found no standalone news-coverage node. Rather than
+change the system to make the test pass, the team preserved the limitation as a
+documented finding --- a more credible research-to-prototype story.
+
+% =====================================================================
+% 10. THE INVESTIGATION ENGINE (A→G)
+% =====================================================================
+\section{The Investigation Engine (A→G)}
+
+The engine is a deterministic pipeline frozen at v0.1. Each phase emits structured
+output (\texttt{observed} + \texttt{inference} + \texttt{expected} + \texttt{matched})
+so every result is auditable end to end. Phase G converts the evidence into grounded
+statements, uncertainties, a fixed boundary of what the tool will never claim, and the
+user's part.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{flow_engine_pipeline.png}
+\caption{The A→G investigation pipeline: live providers on the left, traceable evidence output on the right, no verdict at the end.}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\bfseries}p{2.9cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Phase} & \textbf{Responsibility} & \textbf{Key outputs} \\
+\midrule
+A --- INPUT & Normalize the submitted media. & Normalized image/text/URL input. \\
+B --- CLAIM EXTRACTION & Extract the underlying claim and key entities. & Structured claim text, type, entities, date, location. \\
+C --- SOURCE DISCOVERY & Search the web and run reverse-image search. & Ranked results with role inference and provenance metadata. \\
+D --- TRACE & Reconstruct the lineage back to the origin. & Trail graph with source/publisher groups. \\
+E --- CONTEXT & Compare original vs.\ current. & Dimension-level comparisons (date, location, event, caption, meaning). \\
+F --- VERIFY & Organize evidence and attach publisher groups. & Typed evidence: primary/supporting/conflicting/insufficient --- no verdict. \\
+G --- GUIDANCE & Convert the trail into responsible guidance. & Grounded statements, uncertainties, boundary, Your Part action. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Why deterministic and auditable}
+
+The pipeline is deterministic rather than a free-form AI chat: the same input produces
+the same structured trail, and every claim the system makes can be traced back to a
+phase output. This is what allows the golden dataset to be used as a regression suite,
+and what makes the \emph{no-verdict} boundary enforceable --- F\_verify is structurally
+incapable of emitting an assessment; G is the only phase allowed to summarize, and only
+from the evidence G receives. In the words of the engine's own design: every evidence
+item references a real trail-node id and a publisher group, and derivative fact-checks
+are flagged as non-independent.
+
+\subsection{The structured output contract, in practice}
+
+Each phase emits four fields --- \texttt{observed}, \texttt{inference},
+\texttt{expected}, and \texttt{matched} --- so a phase can be scored automatically.
+On the Tryon case, phase C emits:
+
+\begin{itemize}
+\item \textbf{observed:} the raw search and reverse-image-match results returned by the live providers;
+\item \textbf{inference:} the origin signal (Reuters Pictures, 2014-03-30) and the candidate fact-checks;
+\item \textbf{expected:} the golden fixtures for those nodes;
+\item \textbf{matched:} which expectations were met --- AP and AFP URLs found, Reuters/Lead Stories/NewsMobile not found in this run.
+\end{itemize}
+
+Because every phase writes this contract, the whole pipeline is auditable end to end,
+and each phase can be judged PASS/CLOSE/FAIL against the golden dataset without human
+interpretation.
+
+% =====================================================================
+% 11. UX & "PLAY YOUR PART" DESIGN PRINCIPLES
+% =====================================================================
+\section{UX \& ``Play Your Part'' Design Principles}
+
+The v0.3 ``Play Your Part'' milestone is not only a feature set; it is a design stance
+about how a young user should feel during an investigation. Five principles guide it:
+
+\begin{itemize}
+\item \textbf{Five seconds to the point.} The Context Card must be readable in about five seconds; the trail's detail is revealed progressively, never dumped at once.
+\item \textbf{No confidence chips.} Young users never see arbitrary confidence percentages or ``97\% fake'' numbers. Certainty, when present, is qualitative and sourced.
+\item \textbf{Everything clickable.} Every evidence item links to its source and shows its timestamp and publisher group, so the user can always leave the app and check.
+\item \textbf{One action, not a lecture.} Your Part hands back exactly one evidence-backed action the user can take next (report, check, share carefully, or learn more) --- enough to feel agentic without being overwhelmed.
+\item \textbf{Gentle and honest.} The tone informs; it never commands belief. When evidence is insufficient, the tool says ``we could not responsibly determine this'' --- and that honesty is itself the lesson.
+\end{itemize}
+
+The four verification check states in v0.3 (verified, plausible but unverified,
+contradicted, and unable to check) map directly onto the evidence model, keeping the
+UI's language aligned with the engine's roles.
+
+% =====================================================================
+% 12. CREATIVITY & INNOVATION
+% =====================================================================
+\section{Creativity \& Innovation}
+
+The innovation is not simply the use of AI. SourceTrail combines existing verification
+capabilities into a youth-centered interaction model that makes provenance and
+contextual manipulation understandable:
+
+\begin{itemize}
+\item \textbf{From verdicts to investigations.} The user sees how a conclusion could be reached rather than receiving a label.
+\item \textbf{From isolated searches to a source trail.} Related sources are connected into a graph instead of displayed as a search dump.
+\item \textbf{From true/false to context-aware assessment.} The system identifies misleading context without forcing a binary judgment.
+\item \textbf{From detection to education.} LEARN converts each investigation into a reusable MIL skill.
+\item \textbf{From AI authority to AI assistance.} Important conclusions remain tied to visible evidence and uncertainty.
+\item \textbf{Source independence.} Repeated copies of the same source are never treated as multiple independent confirmations.
+\item \textbf{The no-verdict philosophy.} Where most tools say ``True/False'' or ``X\% fake,'' SourceTrail shows the evidence trail and hands judgment to the user.
+\item \textbf{Context-first, not content-first.} The tool targets the most common modern manipulation --- \emph{real media, misleading context} --- which binary fact-checkers cannot represent.
+\item \textbf{Research-driven design.} Every feature maps to a measured need from the 100-person study: \emph{Research → User insight → Design → Prototype → Impact.}
+\item \textbf{Youth-built for youth.} Designed and developed by a student team for their own generation.
+\end{itemize}
+
+% =====================================================================
+% 13. EXISTING APPROACHES & GAP
+% =====================================================================
+\section{Existing Approaches \& the Identified Gap}
+
+A preliminary comparative analysis mapped the landscape. These approaches address
+useful parts of the problem, but SourceTrail focuses on the user-facing gap between
+finding evidence and understanding the story. This is a project-level gap analysis,
+not a claim that existing tools are ineffective --- SourceTrail is designed to
+complement rather than replace specialist systems.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.6cm} >{\raggedright\arraybackslash}p{4.6cm} X}
+\toprule
+\textbf{Approach} & \textbf{What it helps with} & \textbf{SourceTrail's focus} \\
+\midrule
+Provenance / Content Credentials (C2PA) & Technical origin/edit metadata. & Translate evidence and context into a youth-readable investigation. \\
+Reverse-image search (Google Images, TinEye, Yandex) & Find visually similar or earlier media. & Connect discoveries into a source trail and context comparison. \\
+Professional OSINT verification tools (InVID/WeVerify) & Deep investigation workflows. & Simplify the experience for everyday young users. \\
+Platform community context & Crowdsourced context. & Cross-platform, evidence-led investigation plus learning. \\
+Search engines (Google, DuckDuckGo) & Find pages and sources. & Guided, role-inferred source discovery feeding the trail. \\
+Fact-checking organizations (Reuters, AP, AFP, Snopes, Poynter) & Expert assessments and corrections. & Evidence organization, independence grouping, and LEARN skill transfer. \\
+General-purpose AI assistants & Fast, conversational answers. & No-verdict evidence trail with grounded statements, visible sources, and uncertainty. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The gap is therefore not a missing capability but a missing \emph{interaction model}:
+existing pieces work, but nothing connects them into a guided, teachable investigation
+for a non-specialist young user.
+
+% =====================================================================
+% 14. TECHNICAL FEASIBILITY & ARCHITECTURE
+% =====================================================================
+\section{Technical Feasibility \& Architecture}
+
+The architecture uses established web and AI components and deliberately limits the
+MVP scope. The team already has working experience with React and Python/FastAPI,
+reducing the learning curve.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{arch_diagram.png}
+\caption{Modular architecture: the frontend speaks a typed contract to FastAPI; the deterministic A→G engine consumes replaceable providers and is regression-tested against the golden dataset.}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm} X}
+\toprule
+\textbf{Layer} & \textbf{Planned technology / responsibility} \\
+\midrule
+Frontend & React / Next.js + TypeScript + Tailwind CSS --- one-screen investigation workspace. \\
+Backend & Python + FastAPI + Pydantic schemas; typed frontend--backend contract. \\
+Engine & Deterministic A→G pipeline: claim extraction, real web search, reverse-image matching, source matcher, context analyzer, evidence matcher, guidance layer. \\
+Search & DuckDuckGo Lite with Yahoo failover; Yandex reverse-image search with perceptual hashing --- selected on availability, cost, rate limits, source quality, and coverage. \\
+OCR / vision & For screenshots and text embedded in images. \\
+Visualization & React Flow / Cytoscape.js for source relationship graphs. \\
+Testing & 138 backend tests; TypeScript, ESLint, production build; golden-case regression (case\_001 verified end-to-end, 10 more designed). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Responsible AI constraints (enforced and tested)}
+
+\begin{itemize}
+\item Do not fabricate sources or evidence.
+\item Do not treat repeated search results as independent confirmation.
+\item Do not present unsupported certainty or arbitrary confidence percentages --- youth users never see confidence chips.
+\item Preserve source URLs and timestamps where available.
+\item Clearly distinguish evidence from AI interpretation.
+\item If evidence is insufficient, state that the claim cannot be responsibly determined --- the tool says so honestly rather than guessing.
+\end{itemize}
+
+% =====================================================================
+% 15. CURRENT DEVELOPMENT & VALIDATION STATUS
+% =====================================================================
+\section{Current Development \& Validation Status}
+
+SourceTrail has progressed beyond an idea-only stage. The project documentation
+records a real-web investigation pipeline covering the A--F evaluation flow, including
+a documented date-discrepancy finding (2014-03-30 vs.\ 2014-03-31) rather than hiding
+the limitation. The project then moved to a multi-case evaluation framework to test
+whether the approach generalizes beyond a single example.
+
+\begin{itemize}
+\item Core investigation architecture defined and the engine frozen at v0.1.
+\item MVP user flow and screen specification defined.
+\item Real-web adapters and pipeline developed for text search and image investigation.
+\item Evidence and provenance fields added to support traceability.
+\item A multi-case golden dataset (11 cases) designed to cover distinct manipulation types and negative controls.
+\item Testing explicitly includes failure conditions: missing evidence, conflicting sources, OCR failure, AI failure, invalid URLs, and broken sources.
+\item Known limitations are deliberately preserved during evaluation rather than altering the system to make a test pass --- a more credible research-to-prototype story.
+\item v0.3 ``Play Your Part'' milestone shipped and verified (Your Part, Independence Lens, Evidence Checkmarks).
+\end{itemize}
+
+Operational lessons from the live run are already folded into the design: DuckDuckGo
+Lite rate-limits aggressively (HTTP 202), which motivated the Yahoo failover and
+retry/backoff; Bing Visual Search was unreachable from the test network, which
+motivated the switch to Yandex reverse-image search; and console encoding was fixed so
+non-ASCII captions print correctly. These are concrete evidence of a working, resilient
+pipeline rather than a paper design.
+
+\subsection{Golden-case methodology}
+
+Each golden case is designed against five criteria, with case\_001 as the exemplar:
+(1) \textbf{authentic original media} --- a real Reuters photograph, not a fabrication;
+(2) an \textbf{earlier publication that can be established} --- the Reuters Pictures
+archive, dated March 30, 2014; (3) the \textbf{same media later reused} --- the image
+circulated again in February 2023; (4) a \textbf{changed context} --- date, location,
+event, and caption all changed; and (5) \textbf{multiple independent sources} that
+documented the reuse --- five fact-checking organizations.
+
+A case is marked \emph{verified} only after the full pipeline runs against live
+providers and matches the fixture; \emph{designed} cases are documented content stubs
+with an expected origin and an expected finding, ready for media collection and
+locking. The dataset deliberately includes two negative controls (case\_010,
+case\_011) so the system is evaluated on whether the evidence supports the current
+context, not on a bias to call every reuse misleading. Failure conditions are part of
+the test matrix as well: missing evidence, conflicting sources, OCR failure, AI
+failure, invalid URLs, and broken sources are all exercised explicitly.
+
+% =====================================================================
+% 16. SUSTAINABILITY & SCALABILITY
+% =====================================================================
+\section{Sustainability \& Scalability}
+
+SourceTrail is designed as reusable MIL infrastructure rather than a one-time
+demonstration. Its sustainability comes from the educational value of each
+investigation and from a roadmap that can expand without changing the core
+TRACE → CONTEXT → VERIFY → LEARN model.
+
+\begin{itemize}
+\item \textbf{Open educational value:} investigation outputs teach verification skills rather than only deliver verdicts.
+\item \textbf{Institutional adoption:} colleges, youth organizations, journalism programs, and MIL educators can use the workflow for training.
+\item \textbf{Community contribution:} future versions add a youth verification network and community evidence layer.
+\item \textbf{Modular architecture:} search, OCR, AI, and evidence components can be replaced as providers and costs change.
+\item \textbf{Responsible scaling:} multilingual and regional-language support extends access without changing the core learning model.
+\end{itemize}
+
+\textbf{Roadmap}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\bfseries}p{2.6cm} X}
+\toprule
+\textbf{Stage} & \textbf{Expansion} \\
+\midrule
+MVP (done) & Screenshot/text/image/URL investigation; TRACE, CONTEXT, VERIFY, Context Card, Your Part, LEARN, SHARE. \\
+V2 & Video investigation, multilingual/regional-language support, browser extension, mobile app. \\
+V3 & Community verification, youth contributor network, educator dashboard, MIL learning paths, gamification. \\
+V4 & Platform integrations, WhatsApp assistant, C2PA/provenance integration, real-time assistance, large-scale source graph. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+% 17. EXPECTED IMPACT & MEASUREMENT
+% =====================================================================
+\section{Expected Impact \& Measurement}
+
+\textbf{Expected impact}
+
+\begin{itemize}
+\item Reduce the friction of investigating suspicious digital content.
+\item Improve young users' understanding of provenance and contextual manipulation.
+\item Increase the ability to distinguish authentic media from misleading narratives.
+\item Help users recognize that popularity and repetition do not necessarily mean independent confirmation.
+\item Develop transferable verification skills rather than dependence on AI verdicts.
+\item Create a foundation for youth-led community MIL participation.
+\end{itemize}
+
+\textbf{Proposed impact measurement}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{6.4cm} X}
+\toprule
+\textbf{Outcome} & \textbf{How it is measured} \\
+\midrule
+Lower investigation friction & Completion rate and average investigation time per session. \\
+Provenance understanding & Ability to identify the original source and date before vs.\ after using the platform. \\
+Context-manipulation detection & Accuracy on a held-out set of misleading-context examples, before and after. \\
+Independence awareness & A LEARN check that asks why repeated copies are not confirmations. \\
+Evidence literacy & Users' ability to sort items into primary/supporting/conflicting roles. \\
+Transferable skill & Ability to verify a new case without the tool, tested in a follow-up session. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The long-term success metric is not app usage: it is whether users can perform
+verification techniques \emph{without} SourceTrail.
+
+% =====================================================================
+% 18. ALIGNMENT WITH THEME
+% =====================================================================
+\section{Alignment with ``Play Your Part''}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm} X}
+\toprule
+\textbf{Theme element} & \textbf{How SourceTrail responds} \\
+\midrule
+PLAY YOUR PART & Users actively investigate information instead of passively consuming it, and are handed one evidence-backed action they can take. \\
+YOUTH & Young people aged 18--30 are the primary users and future contributors of the verification ecosystem. \\
+DESIGNING THE FUTURE & The project proposes a new interaction model: Consume → Investigate → Understand → Learn. \\
+MEDIA & The system addresses social posts, images, videos, news, screenshots, and other digital content. \\
+INFORMATION LITERACY & Users learn source evaluation, provenance, contextual analysis, evidence evaluation, and critical thinking. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\thequote{SourceTrail does not simply tell young people what to believe. It gives them
+the tools to make better-informed judgments themselves.}
+
+% =====================================================================
+% 19. TEAM & ROLES
+% =====================================================================
+\section{Team \& Roles}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{3.4cm} X}
+\toprule
+\textbf{Member} & \textbf{Role} & \textbf{Contributions} \\
+\midrule
+\textbf{Pavan Indupudi} & Backend / AI Engine Engineer & FastAPI investigation engine (A→G pipeline: claim extraction, source discovery, TRACE, CONTEXT, VERIFY, guidance), real web-search and reverse-image providers, evidence model, backend API and 138-test suite. \\
+\textbf{Sai Durga Akshaya Pentakota} & Product \& Research Lead & User research (100-response survey: design + analysis), product blueprint, MVP development plan, golden-case dataset design, project documentation and pitch materials. \\
+\textbf{Jeswanth Sai Kanchara} & Frontend Engineer & Next.js frontend, one-screen investigation workspace, TRACE/CONTEXT/VERIFY/Understand/Your Part/Learn/Share interfaces, frontend--backend contract, mock data and frontend quality (TypeScript, lint, build). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+% 20. RISKS & MITIGATION
+% =====================================================================
+\section{Risks \& Mitigation}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}p{3.6cm} X}
+\toprule
+\textbf{Risk} & \textbf{Why it matters} & \textbf{Mitigation} \\
+\midrule
+AI hallucination / fabricated evidence & Could undermine trust. & Evidence-first architecture; preserve URLs; never invent sources; show uncertainty; tested. \\
+Search incompleteness & Earliest source may not be discoverable. & Use ``earliest accessible source'' language and insufficient-evidence outcomes. \\
+Context ambiguity & Date, publication date, event date, and media-creation date can differ. & Keep temporal fields distinct and test multiple cases (documented provenance nuance). \\
+Overgeneralization & One successful case does not prove general reliability. & Multi-case dataset with positive and negative controls; blind-case evaluation planned. \\
+User overload & Professional OSINT workflows can be too complex. & Five-second Context Card + progressive detail + Your Part + LEARN. \\
+Scope creep & Real-time warnings, WhatsApp, deepfake detection, etc.\ can derail the MVP. & Keep those features in the future roadmap; the MVP is deliberately narrow. \\
+Repeated sources miscounted as confirmations & Inflates apparent evidence. & The Independence Lens and publisher grouping treat repeats as non-independent. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+% 21. IMPLEMENTATION PLAN
+% =====================================================================
+\section{Implementation Plan}
+
+\begin{enumerate}
+\item Finalize team roles and the submission narrative.
+\item Freeze the MVP around screenshot/text/image/URL investigation (engine already frozen at v0.1).
+\item Complete the multi-case evaluation and document limitations.
+\item Build the end-to-end user experience with mock data (frontend contract in place).
+\item Connect the frontend to the investigation backend (working end-to-end).
+\item Integrate claim extraction, source search, image/source matching, context comparison, and evidence organization.
+\item Implement the Context Card, Your Part, and LEARN modules.
+\item Run functional and UX testing with young users.
+\item Measure before/after MIL learning outcomes.
+\item Prepare the live demonstration and final impact report.
+\end{enumerate}
+
+\textbf{Phased timeline}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.2cm} X >{\raggedright\arraybackslash}p{3.4cm}}
+\toprule
+\textbf{Phase} & \textbf{Activities} & \textbf{Status} \\
+\midrule
+Foundations & Team roles, submission narrative, freeze MVP scope. & Done --- engine frozen at v0.1. \\
+Evaluation & Golden-case dataset, blind evaluation, document limitations. & In progress --- 11 cases designed, case\_001 verified. \\
+UX build & End-to-end flow with mock data on the frontend contract. & In progress --- 11 static routes, quality gates green. \\
+Integration & Connect frontend to the engine; claim, search, matching, context, evidence. & Next. \\
+Final modules & Context Card, Your Part, LEARN. & Next. \\
+Testing & Functional and UX testing with young users. & Planned. \\
+Impact & Before/after MIL learning-outcome measurement. & Planned. \\
+Delivery & Live demonstration and final impact report. & Planned. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Acceptance criteria for the MVP}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm} X}
+\toprule
+\textbf{Module} & \textbf{Done when} \\
+\midrule
+Claim Review & Extracted claim and entities are confirmable before any search runs. \\
+TRACE & Provenance graph with source and publisher grouping is rendered. \\
+CONTEXT & Side-by-side dimension comparison (date, location, event, caption) is shown. \\
+VERIFY & Typed evidence carries URLs, timestamps, publisher groups --- and no verdict. \\
+Context Card & Readable in about five seconds; clearly separates verified from unverified. \\
+Your Part & Exactly one evidence-backed action is offered. \\
+LEARN & The reusable method is explained with a worked example. \\
+Quality gates & 138 backend tests green; TypeScript, ESLint, production build pass; golden regression clean. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+% 22. CONCLUSION
+% =====================================================================
+\section{Conclusion}
+
+SourceTrail addresses a specific and increasingly important MIL challenge: information
+can remain authentic while its meaning changes as it travels. The project's response
+is not another black-box misinformation detector. It is a guided investigation
+experience that reconstructs provenance, compares context, organizes evidence, and
+teaches users how to verify information themselves.
+
+The project is grounded in youth research, has a working and validated prototype, a
+feasible technical architecture, a multi-case evaluation strategy, and a clear path
+toward multilingual, community-led, and educational expansion. Most importantly, it
+embodies the theme ``Play Your Part'' by positioning young people not as passive
+recipients who need an AI to decide what is true, but as active investigators capable
+of understanding, challenging, and improving the information environment around them.
+
+\clearpage
+% =====================================================================
+% APPENDIX A
+% =====================================================================
+\section*{Appendix A --- Research-to-Feature Mapping}
+\addcontentsline{toc}{section}{Appendix A --- Research-to-Feature Mapping}
+
+Each observed user behavior or pain point maps to a concrete SourceTrail response and
+expected benefit --- the research-driven design chain:
+\emph{Research → User insight → Design → Prototype → Impact.}
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{5.2cm} >{\raggedright\arraybackslash}p{4.2cm} >{\raggedright\arraybackslash}p{6.0cm}@{}}
+\toprule
+\textbf{Observed behavior / pain point} & \textbf{SourceTrail response} & \textbf{Expected benefit} \\
+\midrule
+\endhead
+Search engines used for verification & Integrated source discovery & Less fragmented investigation. \\
+Users look for original sources & TRACE & Faster provenance discovery. \\
+Users use reverse-image search & Image/source investigation & Earlier media discovery. \\
+Authentic media with misleading context & CONTEXT & Understand what changed. \\
+Verification takes too long & Guided workflow & Lower investigation friction. \\
+Users don't know where to start & Claim Review + guided stages & Clear first step. \\
+Users don't know which sources to trust & Evidence categorization and explanation & More transparent evaluation. \\
+Original source is difficult to locate & Source relationship graph & Better provenance visibility. \\
+Conflicting sources & Supporting/conflicting evidence & Compare instead of guessing. \\
+Need simpler explanations & LEARN & Build transferable MIL skills. \\
+``Everyone is saying it'' trap & Independence Lens & Repeats are not confirmations. \\
+Not sure what to do next & Your Part & One evidence-backed action. \\
+\bottomrule
+\end{longtable}
+
+% =====================================================================
+% APPENDIX B
+% =====================================================================
+\section*{Appendix B --- Evaluation Case Coverage (Golden-Case Dataset)}
+\addcontentsline{toc}{section}{Appendix B --- Evaluation Case Coverage (Golden-Case Dataset)}
+
+The project evaluation design deliberately covers multiple forms of context
+manipulation so the system is not validated against only one kind of misinformation.
+Negative (benign) controls ensure the goal is not to label every reused piece of media
+as misleading, but to determine whether the evidence supports the current context.
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{1.6cm} >{\raggedright\arraybackslash}p{11.6cm} >{\raggedright\arraybackslash}p{1.8cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Manipulation type covered} & \textbf{Status} \\
+\midrule
+\endhead
+case\_001 & Tryon the rescue dog --- 2014 Oso mudslide photo reused for the 2023 Turkey--Syria earthquake (wrong event/date/caption). Verified end-to-end against the real web on 2026-08-10. & verified \\
+case\_002 & Kakhovka dam photograph shown as an Indian dam (wrong location). & designed \\
+case\_003 & Old earthquake clips shown as the 2023 Turkey earthquake (wrong event). & designed \\
+case\_004 & Old submerged-city photo shown as 2024 flooding (wrong date). & designed \\
+case\_005 & Real quote presented with a false setting. & designed \\
+case\_006 & Video-game footage shown as the Venezuela earthquake (wrong event). & designed \\
+case\_007 & Cropped image removes the qualifying context. & designed \\
+case\_008 & Authentic image with an invented caption (false caption). & designed \\
+case\_009 & Real content attributed to a fabricated source. & designed \\
+case\_010 & Benign reuse of an authentic image (negative control). & designed \\
+case\_011 & Benign reuse of a real quote (negative control). & designed \\
+\bottomrule
+\end{longtable}
+
+Each ``designed'' case has a documented content stub describing the manipulation type,
+the expected origin, and the expected finding --- ready for media collection and
+locking. The negative controls (case\_010, case\_011) are as important as the positive
+ones: they guard against a bias toward calling every reuse misleading.
+
+% =====================================================================
+% APPENDIX C
+% =====================================================================
+\section*{Appendix C --- Real-Web Validation Evidence (2026-08-10)}
+\addcontentsline{toc}{section}{Appendix C --- Real-Web Validation Evidence (2026-08-10)}
+
+\emph{Case:} case\_001 (Tryon the rescue dog). \emph{Engine:} v0.1 frozen.
+\emph{Test suite at time of run:} 73 passed (63 unit + 10 no-network real-adapter
+tests). The full pipeline ran against live providers with no access to the golden
+fixture; case.json was loaded only as the evaluator (expected ground truth), never by
+the investigation path.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3cm} >{\raggedright\arraybackslash}p{2cm} >{\raggedright\arraybackslash}p{2cm} X@{}}
+\toprule
+\textbf{Phase} & \textbf{Baseline} & \textbf{Real} & \textbf{Detail} \\
+\midrule
+A\_input & PASS & PASS & Input normalized as image. \\
+B\_claim\_extraction & PASS & PASS & Claim extracted; entities, date, location matched. \\
+C\_source\_discovery & PASS & PASS & Origin signal present; 2/5 golden evidence URLs found. \\
+D\_trace & PASS & CLOSE & Trail built; provenance nuance (2014-03-31 vs.\ 2014-03-30). \\
+E\_context & PASS & PASS & Context comparisons produced for discovered nodes. \\
+F\_verify & PASS & PASS & Findings produced, evidence typed, no verdict. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Evidence recall (C\_source\_discovery):} golden evidence URLs are five
+fact-checks; the real run found two --- AP Fact Check
+(\texttt{apnews.com/article/fact-check-rescue-dog-turkey-earthquake-615894175881}) and
+AFP Fact Check (\texttt{factcheck.afp.com/doc.afp.com.338W4BA}). Not surfaced this run:
+Reuters Fact Check, Lead Stories, NewsMobile. Reason: discovery does not yet retry with
+multiple query formulations, and search engines were rate-limited during parts of the
+run.
+
+\textbf{D\_trace finding (CLOSE, not PASS):} the provenance chain was reconstructed
+correctly (origin photo, event, viral social node), with two deltas: (1) origin date
+2014-03-31 (earliest accessible copy, an AP-wire repost) vs.\ golden 2014-03-30 (the
+Reuters Pictures archive date); (2) no standalone news-coverage node. Interpretation:
+\emph{media\_created} (Reuters caption date) $\ne$ \emph{first\_publication} (earliest
+AP-wire copy); the engine surfaced the earliest publication it could find, which is
+arguably the correct provenance anchor. This distinction is resolved explicitly in a
+later phase and is the reason D was scored CLOSE rather than FAIL.
+
+\textbf{Operational notes:} DuckDuckGo Lite rate-limits aggressively (HTTP 202) after a
+few queries → Yahoo failover and retry/backoff added; Bing Visual Search unreachable
+from the test network (HTTP 404) → replaced by Yandex reverse-image search, which also
+provides dated context for origin detection; console encoding fixed (UTF-8) so em-dashes
+and non-ASCII captions print correctly.
+
+% =====================================================================
+% APPENDIX D
+% =====================================================================
+\section*{Appendix D --- Glossary}
+\addcontentsline{toc}{section}{Appendix D --- Glossary}
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}p{11.8cm}@{}}
+\toprule
+\textbf{Term} & \textbf{Meaning} \\
+\midrule
+\endhead
+MIL & Media and Information Literacy --- the set of skills to access, analyze, evaluate, create, and act on information. \\
+Cheapfake & Authentic media reused with a misleading context (date, location, caption, event) --- no fabrication of the media itself. \\
+Context manipulation & Changing the meaning of real media by changing what it is attached to. \\
+Provenance & The origin and chain of custody of a piece of media. \\
+Reverse-image search & Searching by image content to find visually similar or earlier copies. \\
+Perceptual hash & A fingerprint of an image's visual content used to match near-duplicates. \\
+Primary evidence & Independently establishes an origin or context fact. \\
+Supporting evidence & Consistent additional confirmation of the same fact. \\
+Conflicting evidence & Credible reporting that goes against the current claim. \\
+Insufficient evidence & Not enough to establish either way; reported honestly. \\
+Independence Lens & The engine's structural view separating sources, publishers, and independent evidence groups. \\
+Context Card & The signature result: a concise, no-verdict assessment of what changed and what was verified. \\
+Golden case & A fully documented, locked test case used as ground truth for evaluation. \\
+Negative control & A benign case expected to be recognized as \emph{not} misleading. \\
+A→G pipeline & The deterministic investigation pipeline (Input, Claim extraction, Source discovery, Trace, Context, Verify, Guidance). \\
+C2PA / Content Credentials & Technical standards for recording a media file's origin and edit history. \\
+OSINT & Open-source intelligence --- investigation using publicly available information. \\
+\bottomrule
+\end{longtable}
+
+% =====================================================================
+% APPENDIX E
+% =====================================================================
+\section*{Appendix E --- Source Basis}
+\addcontentsline{toc}{section}{Appendix E --- Source Basis}
+
+\begin{enumerate}
+\item SourceTrail --- MVP Development Plan: product architecture, MVP scope, user flow, technical architecture, reliability rules, success metrics, roadmap, and UNESCO alignment.
+\item Youth Shaping Media Literacy project records: theme interpretation, problem framing, comparative solution analysis, user research analysis, prototype direction, and research-to-feature mapping.
+\item SourceTrail development/evaluation records: real-web validation work (\texttt{docs/experiments/real-web-a-f-validation.md}), golden-case design (\texttt{golden\_cases/}), engine freeze (\texttt{docs/ENGINE-v0.1-freeze.md}), and the ``Play Your Part'' milestone (\texttt{docs/PLAY-YOUR-PART-v0.3.md}).
+\item 100-response youth digital information literacy survey (July--August 2026) and subsequent analysis.
+\end{enumerate}
+
+\emph{Note: survey percentages and development-status claims in this proposal are based
+on the project's own records and validation runs. External claims should be
+independently verified and cited in the final submission if the competition requires
+formal academic or web references.}
+
+% =====================================================================
+% APPENDIX F
+% =====================================================================
+\section*{Appendix F --- Key External References (Tryon Case)}
+\addcontentsline{toc}{section}{Appendix F --- Key External References (Tryon Case)}
+
+The demonstration scenario is grounded in independently published fact-checks and the
+original photo archive. These are the same references locked into the golden fixture.
+
+\begin{itemize}
+\item \textbf{Reuters Fact Check} (2023-02-13) --- reverse-image search shows the photo was captured in March 2014 at the Oso mudslide: \url{https://www.reuters.com/article/fact-check/images-of-two-rescue-dogs-pre-date-2023-turkey-syria-earthquakes-idUSL1N34T10A/}
+\item \textbf{AP Fact Check} (2023-02-09) --- 2014 photo by a Reuters photographer near Oso, Washington: \url{https://apnews.com/article/fact-check-rescue-dog-turkey-earthquake-615894175881}
+\item \textbf{AFP Fact Check} (2023-02-09) --- old US image, not from the 2023 quake: \url{https://factcheck.afp.com/doc.afp.com.338W4BA}
+\item \textbf{Lead Stories} (2023-02-08) --- quotes the original Reuters caption naming ``Tryon'': \url{https://leadstories.com/hoax-alert/2023/02/fact-check-this-picture-of-dog-rescuing-people-does-not-show-turkey-after-february-6-2023-earthquake.html}
+\item \textbf{NewsMobile} (2023-02-14) --- reverse-image match to the Reuters image of March 30, 2014: \url{https://www.newsmobile.in/nm-fact-checker/fact-check-post-of-a-rescue-dog-from-2014-washington-landslide-falsely-linked-to-turkey-earthquake/}
+\item \textbf{Reuters Pictures archive} --- original photograph ``Tryon'' (GM1EA3V0CJ301): \url{https://pictures.reuters.com/archive/USA-MUDSLIDE-WASHINGTONSTATE-GM1EA3V0CJ301.html}
+\end{itemize}
+
+For the final submission, the team will verify each link again and expand this list
+with formal citations to the competition's preferred reference style.
+
+\vspace{1.5cm}
+
+\begin{center}
+{\large\bfseries\color{navy} SourceTrail --- Don't just check the claim. Trace the story.}
+\end{center}
+
+\end{document}

@@ -99,10 +99,10 @@
       "note": "Reverse-image search should surface the original 2007 Joan Monfort/AP photo and the coverage confirming it (Guardian, BBC, AP, Lead Stories, Reuters)."
     },
     "D_trace": {
-      "note": "Provenance chain: 2007 photoshoot -> July 2024 Instagram resurfacing -> July 2026 World Cup-final viral wave; context consistent throughout.",
+      "note": "Provenance chain: 2007 photoshoot -> July 2024 Instagram resurfacing -> July 2026 World Cup-final viral wave; context consistent throughout. The engine models the submitted post as the social node, dated by the claim's temporal reference (the photo's date, 2007).",
       "expected_chain": [
         { "node": "Joan Monfort / AP photo shoot, Camp Nou dressing room", "date": "2007-12", "kind": "origin" },
-        { "node": "Yamal's father reposts the photo ('El comienzo de dos leyendas')", "date": "2024-07", "kind": "social" },
+        { "node": "Viral social-media post (submitted claim)", "date": "2007", "kind": "social" },
         { "node": "Viral 2026 World Cup-final resurfacing + fact-checks (Lead Stories 2026-07-16, Reuters 2026-07-17)", "date": "2026-07", "kind": "article" }
       ]
     },

@@ -12,44 +12,23 @@ def test_health():
     assert response.json() == {"status": "ok"}
 
 
-def test_create_investigation_returns_full_contract():
-    response = client.post(
-        "/api/investigations",
-        json={
-            "type": "text",
-            "content": "This image shows today's earthquake in Vizag",
-        },
+def test_url_input_is_accepted_by_real_mode(monkeypatch):
+    from app.adapters.url_fetcher import UrlFetchError
+    from app.services import investigation_service
+
+    run = build_synthetic_run()
+    monkeypatch.setattr(
+        investigation_service,
+        "run_investigation",
+        lambda raw, *, search, image_search: run,
     )
-    assert response.status_code == 200
-    body = response.json()
-
-    assert body["id"] == "demo-vizag-earthquake"
-    assert body["assessment"] == "MISLEADING_CONTEXT"
-    assert body["assessmentLabel"] == "Misleading Context"
-    assert body["claim"] == "This photograph shows today's earthquake in Vizag."
-    assert body["entities"] == ["Vizag", "Earthquake", "Today"]
-    assert body["originalSource"]["source"] == "Kyodo News"
-    assert body["currentContext"]["location"] == "Vizag, India"
-
-    assert len(body["changes"]) == 4
-    assert body["changes"][0]["dimension"] == "Date"
-    assert body["changes"][0]["type"] == "changed"
-
-    assert len(body["trail"]) == 5
-    assert body["trail"][0]["kind"] == "origin"
-
-    assert body["sourceIndependence"]["posts"][-1]["name"] == "Kyodo News article"
-
-    for group in ("primary", "supporting", "conflicting"):
-        assert group in body["evidence"]
-    assert body["evidence"]["primary"][0]["source"] == "Kyodo News"
-
-    learning = body["learning"]
-    assert "Reverse-image search" in learning["techniques"]
-    assert learning["takeaway"]
-
-
-def test_content_is_echoed_by_input_model():
+    monkeypatch.setattr(
+        investigation_service,
+        "fetch_url",
+        lambda url, *, timeout, max_bytes: (_ for _ in ()).throw(
+            UrlFetchError("offline in tests")
+        ),
+    )
     response = client.post(
         "/api/investigations",
         json={"type": "url", "content": "https://example.com/story"},
@@ -73,11 +52,9 @@ def test_rejects_empty_content():
     assert response.status_code == 422
 
 
-def test_real_mode_runs_pipeline_and_maps_response(monkeypatch):
-    from app.config import settings
+def test_default_mode_runs_pipeline_and_maps_response(monkeypatch):
     from app.services import investigation_service
 
-    monkeypatch.setattr(settings, "real_engine", True)
     run = build_synthetic_run()
     monkeypatch.setattr(
         investigation_service,
@@ -106,14 +83,38 @@ def test_real_mode_runs_pipeline_and_maps_response(monkeypatch):
     assert body["learning"]["techniques"]
     assert "NO_VERDICT" in body["summary"] or "no verdict" in body["summary"].lower()
 
+    guidance = body["guidance"]
+    assert guidance["statements"]
+    assert guidance["guidedQuestion"]
+    assert guidance["boundary"]["no_verdict"]
+    assert "for you to judge" in guidance["boundary"]["significance_is_yours"]
 
-def test_mock_mode_still_returns_demo_when_real_engine_off(monkeypatch):
-    from app.config import settings
 
-    monkeypatch.setattr(settings, "real_engine", False)
+def test_default_mode_never_surfaces_demo_content(monkeypatch):
+    """Kyodo/demo fixture content must never leak into a real run.
+
+    The demo payload is gone from the product. Any real-run response that
+    mentions the bundled demo's fingerprint (Kyodo, the Vizag earthquake)
+    means fixture content reached the wire — a hard regression.
+    """
+    from app.services import investigation_service
+
+    run = build_synthetic_run()
+    monkeypatch.setattr(
+        investigation_service,
+        "run_investigation",
+        lambda raw, *, search, image_search: run,
+    )
     response = client.post(
         "/api/investigations",
-        json={"type": "text", "content": "This photo shows the rescue dog."},
+        json={"type": "text", "content": "A bridge collapsed in Mumbai today."},
     )
     assert response.status_code == 200
-    assert response.json()["id"] == "demo-vizag-earthquake"
+    body = response.json()
+    assert body["id"] != "demo-vizag-earthquake"
+    assert body["id"].startswith("inv-")
+    assert body["assessment"] == "NO_VERDICT"
+    serialized = response.text.lower()
+    assert "kyodo" not in serialized
+    assert "noto peninsula" not in serialized
+    assert "vizag" not in serialized

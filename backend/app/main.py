@@ -1,8 +1,11 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.api.investigations import router as investigations_router
+from app.api.uploads import router as uploads_router
+from app.config import uploads_dir
 
 
 class Settings(BaseSettings):
@@ -26,6 +29,11 @@ app.add_middleware(
 )
 
 app.include_router(investigations_router, prefix="/api")
+app.include_router(uploads_router, prefix="/api")
+
+# Uploaded media is served back from the same directory it is saved into.
+uploads_dir().mkdir(parents=True, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=uploads_dir()), name="uploads")
 
 
 @app.get("/health")

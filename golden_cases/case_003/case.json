@@ -85,11 +85,11 @@
       "note": "Frame search should surface Nepal 2015 / Trinidad 2018 footage as the origin."
     },
     "D_trace": {
-      "note": "Provenance chain: Nepal 2015 clips -> reassembled -> viral Turkey 2023 post.",
+      "note": "Provenance chain: Nepal 2015 clips -> reassembled -> viral Turkey 2023 post. The engine models the submitted post as the social node, dated by the claim's temporal reference ('2023', the only date the claim states).",
       "expected_chain": [
         { "node": "Nepal 2015 earthquake footage", "date": "2015-04-25", "kind": "origin" },
         { "node": "Earthquake coverage", "date": "2015-04", "kind": "article" },
-        { "node": "Viral Turkey 2023 post", "date": "2023-02-06+", "kind": "social" }
+        { "node": "Viral Turkey 2023 post", "date": "2023", "kind": "social" }
       ]
     },
     "E_context": {

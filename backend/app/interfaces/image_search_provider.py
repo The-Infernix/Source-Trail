@@ -14,3 +14,12 @@ class ImageSearchProvider(Protocol):
     def search_image(
         self, media_url: str, *, max_results: int = 10
     ) -> MediaSearchResponse: ...
+
+    def search_image_bytes(
+        self,
+        data: bytes,
+        *,
+        filename: str = "upload.jpg",
+        content_type: str = "image/jpeg",
+        max_results: int = 10,
+    ) -> MediaSearchResponse: ...

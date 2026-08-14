@@ -4,7 +4,7 @@ from app.domain.media import MediaIdentity, extract_archive_reference
 from app.domain.phase_b import PhaseBOutput
 from app.domain.phase_c import PhaseCOutput
 from app.domain.phase_d_args import PhaseDArgs
-from app.domain.source import CandidateSource
+from app.domain.source import CandidateSource, Source
 from app.services.phase_d_pipeline import run
 
 ARCHIVE_URL = (
@@ -93,6 +93,49 @@ def test_same_media_edge_requires_shared_fingerprint():
         blog_node in (e.from_id, e.to_id) and e.relationship == "SAME_MEDIA"
         for e in edges
     )
+    assert "origin" in {n.kind for n in output.trail.nodes}
+
+
+def test_origin_without_media_match_is_demoted():
+    output = run(
+        _build(
+            [
+                _candidate(
+                    "https://example.com/similar-story",
+                    title="Old article about a similar rescue",
+                    role="origin",
+                    published="2014-01-01",
+                ),
+                _candidate("https://example.org/other", title="Unrelated"),
+            ],
+            input_media=MediaIdentity(
+                media_kind="image", media_url="https://example.com/current.jpg"
+            ),
+        )
+    )
+    assert "origin" not in {n.kind for n in output.trail.nodes}
+    demoted = next(n for n in output.trail.nodes if n.id == "src_0001")
+    assert demoted.kind == "article"
+    assert output.normalized_sources[0].role == "article"
+    assert any("demoted" in o for o in output.observations)
+
+
+def test_quote_origin_without_shared_quote_is_demoted():
+    output = run(
+        _build(
+            [
+                _candidate(
+                    "https://example.com/quote-source",
+                    title="Earlier publication",
+                    role="origin",
+                    published="2019-01-01",
+                    context=None,
+                ),
+            ],
+            input_media=None,
+        )
+    )
+    assert "origin" not in {n.kind for n in output.trail.nodes}
 
 
 def test_repost_of_when_current_is_later():
@@ -165,3 +208,61 @@ def test_groups_by_publisher():
     ap = [g for g in output.trail.groups if "apnews" in g.note]
     assert reuters and len(reuters[0].source_ids) == 2
     assert ap and len(ap[0].source_ids) == 1
+
+
+def _grouped_sources():
+    return DeterministicSourceMatcher()._group_sources
+
+
+def test_same_publisher_sources_collapse_into_one_group():
+    groups = _grouped_sources()(
+        [
+            Source(
+                id="src_1",
+                url="https://pictures.reuters.com/a",
+                canonical_url="https://pictures.reuters.com/a",
+                domain="pictures.reuters.com",
+                title="Reuters archive photo",
+                source="Reuters Pictures",
+                role="origin",
+            ),
+            Source(
+                id="src_2",
+                url="https://www.reuters.com/fact-check",
+                canonical_url="https://www.reuters.com/fact-check",
+                domain="reuters.com",
+                title="Reuters fact check",
+                source="Reuters Fact Check",
+                role="factcheck",
+            ),
+            Source(
+                id="src_3",
+                url="https://apnews.com/story",
+                canonical_url="https://apnews.com/story",
+                domain="apnews.com",
+                title="AP reporting",
+                source="Associated Press",
+            ),
+        ]
+    )
+    by_note = {g.note: g for g in groups}
+    assert by_note["Sources from reuters"].source_ids == ["src_1", "src_2"]
+    assert by_note["Sources from reuters"].relationship == "same_publisher"
+    assert by_note["Sources from associated press"].source_ids == ["src_3"]
+    assert len(groups) == 2
+
+
+def test_social_media_sources_are_excluded_from_publisher_groups():
+    groups = _grouped_sources()(
+        [
+            Source(
+                id="src_fb",
+                url="https://facebook.com/post",
+                canonical_url="https://facebook.com/post",
+                domain="social-media",
+                title="Facebook repost",
+                role="viral",
+            )
+        ]
+    )
+    assert groups == []
