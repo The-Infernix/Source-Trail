@@ -9,6 +9,7 @@ interface MagneticButtonProps {
   className?: string;
   strength?: number;
   disabled?: boolean;
+  type?: "button" | "submit";
   onClick?: MouseEventHandler<HTMLButtonElement>;
 }
 
@@ -21,6 +22,7 @@ export default function MagneticButton({
   className = "",
   strength = 0.25,
   disabled,
+  type = "button",
   onClick,
 }: MagneticButtonProps) {
   const ref = useRef<HTMLButtonElement>(null);
@@ -45,7 +47,7 @@ export default function MagneticButton({
   return (
     <motion.button
       ref={ref}
-      type="button"
+      type={type}
       onClick={onClick}
       disabled={disabled}
       onPointerMove={onPointerMove}

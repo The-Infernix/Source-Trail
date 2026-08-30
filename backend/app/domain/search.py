@@ -21,6 +21,7 @@ class SearchResult(BaseModel):
     provider: str = ""
     backend: str = ""
     retrieved_at: str = ""
+    cached: bool = False
 
 
 class SearchResponse(BaseModel):

@@ -1,13 +1,28 @@
 import re
+from pathlib import Path
 
 from app.adapters.real_image_search_provider import RealImageSearchProvider
 from app.adapters.real_search_provider import RealSearchProvider
 from app.adapters.url_fetcher import UrlFetchError, fetch_url
-from app.config import settings, uploads_dir
+from app.config import BASE_DIR, settings, uploads_dir
 from app.engine.real_run import run_investigation
 from app.schemas.investigation import Investigation, InvestigationRequest
+from app.services.evidence_cache import (
+    CachingImageSearchProvider,
+    CachingSearchProvider,
+    EvidenceCache,
+)
 from app.services.input_service import RawInput
 from app.services.investigation_mapper import map_run_to_investigation
+
+_CACHE = EvidenceCache(
+    path=(
+        Path(settings.evidence_cache_path)
+        if settings.evidence_cache_path
+        else BASE_DIR / ".cache" / "evidence_cache.json"
+    ),
+    ttl_seconds=settings.evidence_cache_ttl_seconds,
+)
 
 
 def create_investigation(request: InvestigationRequest) -> Investigation:
@@ -33,14 +48,16 @@ def create_investigation(request: InvestigationRequest) -> Investigation:
     if local_media is not None:
         raw.media_bytes, raw.metadata["local_filename"] = local_media
 
-    search = RealSearchProvider()
+    search = CachingSearchProvider(RealSearchProvider(), _CACHE)
     image_search = (
-        RealImageSearchProvider()
+        CachingImageSearchProvider(RealImageSearchProvider(), _CACHE)
         if request.input_type in ("image", "screenshot")
         else None
     )
     try:
-        run = run_investigation(raw, search=search, image_search=image_search)
+        run = run_investigation(
+            raw, search=search, image_search=image_search, parallel=True
+        )
     finally:
         search.close()
         if image_search is not None:

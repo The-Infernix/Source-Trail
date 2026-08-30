@@ -121,10 +121,36 @@ export function clearStored(): void {
   window.sessionStorage.removeItem(STORAGE_KEY);
   window.sessionStorage.removeItem(INPUT_KEY);
   window.sessionStorage.removeItem(TRACE_FOCUS_KEY);
+  window.sessionStorage.removeItem(DECISION_KEY);
   cachedInvestigation = null;
 }
 
 export type TraceFocus = "origin" | "context" | "verify";
+
+const DECISION_KEY = "sourcetrail:decision";
+
+export interface UserDecision {
+  stance: string;
+  reasoning: string;
+}
+
+/** Persists the user's own decision + reasoning for this investigation. */
+export function storeDecision(decision: UserDecision): void {
+  if (typeof window === "undefined") return;
+  window.sessionStorage.setItem(DECISION_KEY, JSON.stringify(decision));
+}
+
+/** Reads the user's own decision, if one was recorded this session. */
+export function getStoredDecision(): UserDecision | null {
+  if (typeof window === "undefined") return null;
+  const raw = window.sessionStorage.getItem(DECISION_KEY);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as UserDecision;
+  } catch {
+    return null;
+  }
+}
 
 /** Persists what the user chose to focus the investigation on. */
 export function storeTraceFocus(focus: TraceFocus): void {

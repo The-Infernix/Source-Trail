@@ -16,11 +16,15 @@ from datetime import datetime, timezone
 from app.engine.real_run import RealRunOutput
 from app.schemas.investigation import (
     ChecklistItem,
+    ClaimComponent,
     ContextBlock,
     ContextPoint,
     EvidenceChecklist,
     EvidenceGroups,
+    EvidenceGraph,
     EvidenceItem,
+    GraphEdge,
+    GraphNode,
     GuidanceBlock,
     GuidanceBoundary,
     GuidanceStatement,
@@ -29,6 +33,7 @@ from app.schemas.investigation import (
     Learning,
     LensPublisher,
     LensSource,
+    SearchTransparency,
     SourceIndependence,
     TrailNode,
     YourPart,
@@ -45,14 +50,30 @@ KIND_MAP = {
     "source": "article",
 }
 
-# Engine context change types -> frontend three-value contract.
+# Engine relationship types -> human-readable edge labels for the graph UI.
+RELATIONSHIP_LABELS = {
+    "ORIGINAL_MEDIA": "original media",
+    "SAME_MEDIA": "same media",
+    "DERIVED_FROM": "derived from",
+    "REPOST_OF": "reposted as",
+    "REPORTS_ON": "reports on",
+    "REFERENCES": "references",
+    "SYNDICATED_FROM": "syndicated from",
+    "CONTRADICTS": "contradicts",
+    "CLAIMS": "claims",
+}
+
+# Engine context change types -> frontend contract. "same" and "missing" map
+# 1:1; the richer drift types are preserved instead of being collapsed into
+# "changed", so the UI can show same / changed / missing / added / conflicting /
+# unknown distinctly. "mismatch" stays the broad "changed".
 CHANGE_TYPE_MAP = {
     "same": "same",
     "missing": "missing",
     "mismatch": "changed",
-    "reframing": "changed",
-    "added": "changed",
-    "unknown": "changed",
+    "reframing": "reframing",
+    "added": "added",
+    "unknown": "unknown",
 }
 
 # Claim-metadata nodes (the event itself) are not provenance stops; skip them.
@@ -87,9 +108,96 @@ def _trail_nodes(run: RealRunOutput) -> list[TrailNode]:
                 # The submitted media is what the user actually saw, so it maps
                 # to the frontend's "you saw this" stop.
                 kind="viral" if is_current else KIND_MAP.get(node.kind, "article"),
+                id=node.id,
+                url=node.url,
+                published=node.published,
+                domain=node.domain,
             )
         )
     return out
+
+
+def _claim_components(run: RealRunOutput) -> list[ClaimComponent]:
+    """The atomic parts of the claim, one per investigable dimension.
+
+    Falls back to a field-derived decomposition when Phase B did not populate
+    components (older fixture runs), so the contract always carries them.
+    """
+    if run.structured_claim.components:
+        return [
+            ClaimComponent(
+                id=comp.id,
+                dimension=comp.dimension,
+                label=comp.label,
+                value=comp.value,
+                status=comp.status,
+            )
+            for comp in run.structured_claim.components
+        ]
+    from app.services.claim_decomposition import decompose_claim
+
+    return [
+        ClaimComponent(
+            id=comp.id,
+            dimension=comp.dimension,
+            label=comp.label,
+            value=comp.value,
+            status=comp.status,
+        )
+        for comp in decompose_claim(run.structured_claim, run.normalized.type)
+    ]
+
+
+def _evidence_graph(run: RealRunOutput) -> EvidenceGraph:
+    """The provenance graph: every node and the edges that connect them.
+
+    This is the interactive graph contract. Unlike the flattened `trail`, it
+    keeps node identity, URLs, dates and relationship evidence so the frontend
+    can render an actual graph and open an evidence panel per node.
+    """
+    nodes = [
+        GraphNode(
+            id=node.id,
+            label=node.label or node.domain or "Source",
+            kind=node.kind,
+            detail=_node_detail(node) or None,
+            url=node.url,
+            domain=node.domain,
+            published=node.published,
+            current=node.id == _CURRENT_NODE_ID,
+        )
+        for node in run.phase_d.trail.nodes
+    ]
+    edges = [
+        GraphEdge(
+            from_id=edge.from_id,
+            to_id=edge.to_id,
+            relationship=edge.relationship,
+            label=RELATIONSHIP_LABELS.get(edge.relationship, edge.relationship),
+            confidence=edge.confidence,
+            evidence=list(edge.evidence),
+        )
+        for edge in run.phase_d.trail.edges
+    ]
+    return EvidenceGraph(nodes=nodes, edges=edges)
+
+
+def _search_transparency(run: RealRunOutput) -> SearchTransparency:
+    """How the engine searched: queries, providers, and any fallbacks."""
+    providers: list[str] = []
+    for source in run.phase_c.sources:
+        if source.provider and source.provider not in providers:
+            providers.append(source.provider)
+    for match in run.image_matches:
+        if match.provider and match.provider not in providers:
+            providers.append(match.provider)
+    return SearchTransparency(
+        queries=list(run.phase_c.queries),
+        providers=providers,
+        notes=list(run.notes) + list(run.phase_c.notes),
+        sourceCount=len(run.phase_c.sources),
+        imageMatchCount=len(run.image_matches),
+    )
 
 
 def _context_block(label: str, pair) -> ContextBlock:
@@ -151,19 +259,24 @@ def _publisher_name(group) -> str:
 
 
 def _independence(run: RealRunOutput) -> SourceIndependence:
-    """The three-level Independence Lens.
+    """The Independence Lens + reporting lineages (Independence 2.0).
 
     Level 1 = every normalized source; Level 2 = the same sources grouped by
-    publisher (mirrors of the same publisher are one publisher, not several
-    confirmations); Level 3 = the distinct publishers that independently
-    corroborated the findings in Phase F. The three counts are deliberately
-    different and are never conflated.
+    publisher; Level 3 = the distinct publishers that independently
+    corroborated the findings; Level 4 = reporting lineages, i.e. sources
+    that ultimately derive from the same underlying report. The counts are
+    deliberately different and are never conflated.
     """
     sources = run.phase_d.normalized_sources
     groups = run.phase_d.trail.groups
 
     lens_sources = [
-        LensSource(name=s.title or s.domain, domain=s.domain, role=s.role)
+        LensSource(
+            name=s.title or s.domain,
+            domain=s.domain,
+            role=s.role,
+            url=s.url,
+        )
         for s in sources
     ]
 
@@ -206,32 +319,40 @@ def _independence(run: RealRunOutput) -> SourceIndependence:
         if group.id in corroborator_ids
     ]
 
+    from app.services.evidence_intelligence import build_source_lineage
+
+    lineages, lineage_graph = build_source_lineage(run)
+
     n_sources = len(lens_sources)
     n_publishers = len(publishers)
+    n_lineages = len(lineages)
     n_groups = len(corroborators)
 
     if not run.phase_e.origin_found:
         conclusion = (
-            f"{n_sources} source(s) found across {n_publishers} publisher(s) — "
-            "no source could be verified as the same media, so no independent "
-            "corroboration could be established."
+            f"{n_sources} source(s) across {n_publishers} publisher(s) and "
+            f"{n_lineages} reporting lineage(s) — no source could be verified "
+            "as the same media, so no independent corroboration could be "
+            "established."
         )
     elif not run.phase_f.findings:
         conclusion = (
-            f"{n_sources} source(s) found across {n_publishers} publisher(s) — "
-            "the context matched the earliest version, so no independent "
-            "corroboration was needed."
+            f"{n_sources} source(s) across {n_publishers} publisher(s) and "
+            f"{n_lineages} reporting lineage(s) — the context matched the "
+            "earliest version, so no independent corroboration was needed."
         )
     elif n_groups == 0:
         conclusion = (
-            f"{n_sources} source(s) found across {n_publishers} publisher(s) — "
-            "but none of them independently corroborates the changes: the "
-            "supporting sources trace back to the original publisher."
+            f"{n_sources} source(s) across {n_publishers} publisher(s) and "
+            f"{n_lineages} reporting lineage(s) — but none of them "
+            "independently corroborates the changes: the supporting sources "
+            "trace back to the original publisher."
         )
     else:
         conclusion = (
-            f"{n_sources} source(s) found across {n_publishers} publisher(s) — "
-            f"but only {n_groups} independent evidence group(s)."
+            f"{n_sources} source(s) across {n_publishers} publisher(s) and "
+            f"{n_lineages} reporting lineage(s) — but only {n_groups} "
+            "independent evidence group(s)."
         )
 
     return SourceIndependence(
@@ -239,6 +360,10 @@ def _independence(run: RealRunOutput) -> SourceIndependence:
         sources=lens_sources,
         publishers=publishers,
         groups=corroborators,
+        lineageCount=n_lineages,
+        independentGroupCount=n_groups,
+        lineages=lineages,
+        lineageGraph=lineage_graph,
     )
 
 
@@ -403,6 +528,11 @@ def _learning(run: RealRunOutput) -> Learning:
 
 def _summary(run: RealRunOutput) -> str:
     if not run.phase_e.origin_found:
+        if not run.phase_d.normalized_sources:
+            return (
+                "This media could not be identified: no sources about it were "
+                "found, so its origin and context could not be established."
+            )
         return (
             "No reliable origin was found: the sources discovered discuss the "
             "claim, but none could be verified as the same media, so their "
@@ -461,4 +591,15 @@ def map_run_to_investigation(run: RealRunOutput) -> Investigation:
         guidance=_guidance(run),
         yourPart=_your_part(run),
         checklist=_checklist(run),
+        claimComponents=_claim_components(run),
+        graph=_evidence_graph(run),
+        search=_search_transparency(run),
+        intelligence=_intelligence(run),
     )
+
+
+def _intelligence(run: RealRunOutput):
+    """The Phase 2 Evidence Intelligence block (DNA, lineage, narrative...)."""
+    from app.services.evidence_intelligence import build_evidence_intelligence
+
+    return build_evidence_intelligence(run)

@@ -66,6 +66,20 @@ def _kind_for_role(role: str | None) -> str:
     return "source"
 
 
+def _usable_context(context: SourceContext | None) -> bool:
+    """True when a context can anchor a Phase E comparison.
+
+    A context with no date, location, event or caption tells Phase E nothing
+    to compare against the current post.
+    """
+    if context is None:
+        return False
+    return any(
+        getattr(context, field, None)
+        for field in ("date", "location", "event", "caption")
+    )
+
+
 class DeterministicSourceMatcher:
     """Phase D implementation using deterministic rules and explicit evidence.
 
@@ -155,6 +169,17 @@ class DeterministicSourceMatcher:
         else:
             edges.extend(self._text_origin_edges(current, origin_node))
 
+        # When Phase C pre-tagged no origin (e.g. an undated reverse-image
+        # match), the earliest source Phase D verified as the same media is
+        # the origin: a source merely *about* the event is not the origin, but
+        # a source carrying the same media is. Without this, a verified visual
+        # match never becomes a reliable origin and the trail degrades to
+        # "discovery only" even though the media was matched.
+        if origin_node is None and current_media is not None:
+            origin_node = self._elevate_verified_origin(
+                nodes, sources, edges, current.id
+            )
+
         media_matched = {
             e.to_id
             for e in edges
@@ -178,6 +203,12 @@ class DeterministicSourceMatcher:
             observations.append(
                 f"{len(demoted)} candidate origin(s) had no media match and were "
                 "demoted to related-source; they do not establish provenance."
+            )
+        if origin_node is not None and origin_node.id not in demoted:
+            observations.append(
+                f"Origin established from '{origin_node.label}' "
+                f"({origin_node.domain or 'unknown domain'}), "
+                f"verified as the same media via shared identity."
             )
         if any(e.relationship == "SAME_MEDIA" for e in edges):
             observations.append("Current media matched original via shared media identity.")
@@ -217,6 +248,51 @@ class DeterministicSourceMatcher:
             if source.id in demoted:
                 source.role = "article"
         return demoted
+
+    def _elevate_verified_origin(
+        self,
+        nodes: list[TrailNode],
+        sources: list[Source],
+        edges: list[TrailEdge],
+        current_id: str,
+    ) -> TrailNode | None:
+        """Turn the earliest same-media verified source into the origin.
+
+        Phase C pre-tags an origin candidate only when a dated context
+        predating the claim was parsed from the match; undated matches (many
+        reverse-image pages omit a date) arrive as neutral sources. A neutral
+        source that Phase D then *verified* as the same media is still the
+        earliest verified copy we have, so it is promoted instead of left as
+        an anonymous related source that cannot anchor a context comparison.
+        Only sources connected by an actual SAME_MEDIA edge qualify, and only
+        those carrying a usable context — a barren page cannot anchor a
+        comparison, so promoting it would not help Phase E.
+        """
+        if any(n.kind == "origin" for n in nodes):
+            return None
+        matched = sorted(
+            (
+                n
+                for n in nodes
+                if n.id != current_id
+                and _usable_context(n.context)
+                and any(
+                    e.from_id == current_id
+                    and e.to_id == n.id
+                    and e.relationship == "SAME_MEDIA"
+                    for e in edges
+                )
+            ),
+            key=lambda n: (n.published or "9999", n.id),
+        )
+        if not matched:
+            return None
+        origin = matched[0]
+        origin.kind = "origin"
+        for source in sources:
+            if source.id == origin.source_id:
+                source.role = "origin"
+        return origin
 
     def _media_for_node(self, node: TrailNode) -> MediaIdentity | None:
         if not node.url:

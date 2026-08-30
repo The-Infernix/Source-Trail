@@ -16,6 +16,10 @@ class AppSettings(BaseSettings):
     from the image and produces the structured claim + search queries. Without
     a key the engine falls back to the built-in rule-based claim extractor, so
     the pipeline stays fully usable with no key configured.
+
+    Alternatively `VISION_PROVIDER=ollama` routes Phase B vision to a local
+    Ollama model (`OLLAMA_MODEL`, default "moondream"), which needs no API key
+    and keeps every image on the machine.
     """
 
     upload_dir: str = "uploads"
@@ -23,9 +27,23 @@ class AppSettings(BaseSettings):
     fetch_timeout_seconds: float = 15.0
     fetch_max_bytes: int = 2 * 1024 * 1024
 
+    evidence_cache_path: str = ""
+    evidence_cache_ttl_seconds: int = 60 * 60 * 24
+
+    # Phase B vision provider: "gemini", "ollama", or "none".
+    #   gemini -> Google AI Studio free tier (requires a valid GEMINI_API_KEY)
+    #   ollama -> local Ollama vision model (no key, no cloud; default model
+    #             is "moondream", pull it with `ollama pull moondream`)
+    #   none   -> always use the built-in rule-based extractor
+    vision_provider: str = "gemini"
+
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"
     gemini_timeout_seconds: float = 45.0
+
+    ollama_url: str = "http://localhost:11434"
+    ollama_model: str = "moondream"
+    ollama_timeout_seconds: float = 180.0
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

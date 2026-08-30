@@ -10,7 +10,7 @@ from pydantic import BaseModel
 
 from app.config import settings
 from app.domain.claim import StructuredClaim
-from app.domain.image_search import ImageSearchResult
+from app.domain.image_search import ImageSearchResult, MediaSearchResponse
 from app.domain.media import MediaIdentity, extract_archive_reference
 from app.domain.phase_b import PhaseBOutput
 from app.domain.phase_c import PhaseCOutput
@@ -74,12 +74,17 @@ def run_investigation(
     *,
     search: SearchProvider | None = None,
     image_search: ImageSearchProvider | None = None,
+    parallel: bool = True,
 ) -> RealRunOutput:
     """Run A -> F against live providers for one piece of user input.
 
     Phase A (normalize) and B (claim extraction) never read fixtures. Phase C
     uses the text `search` provider; reverse-image discovery is folded in as
     additional candidates so Phase D can match the same media visually.
+
+    When both providers are present the text search and the reverse-image
+    search are the two slowest, independent calls, so they run concurrently
+    (`parallel=True`). The rest of the pipeline stays strictly sequential.
     """
     notes: list[str] = []
 
@@ -88,28 +93,53 @@ def run_investigation(
     claim = extraction.claim
     if extraction.provider == "gemini":
         notes.append(f"Screenshot understood via {settings.gemini_model}.")
+    elif extraction.provider == "ollama":
+        notes.append(
+            f"Screenshot understood via local Ollama model {settings.ollama_model}."
+        )
     phase_b = PhaseBOutput(structured_claim=claim, claims=[claim.claim])
 
-    text_output = run_phase_c_pipeline(
-        PhaseCArgs(
-            phase_b_output=phase_b,
-            suggested_queries=extraction.suggested_queries,
-        ),
-        search_provider=search,
-    )
-
     media_url = normalized.visual_reference
+
+    def _image_query() -> MediaSearchResponse | None:
+        """The reverse-image search for this run, or None when impossible."""
+        if image_search is None or not media_url:
+            return None
+        if raw.media_bytes:
+            filename = raw.metadata.get("local_filename", "upload.jpg")
+            return image_search.search_image_bytes(
+                raw.media_bytes, filename=filename
+            )
+        return image_search.search_image(media_url)
+
+    def _text_query() -> PhaseCOutput:
+        return run_phase_c_pipeline(
+            PhaseCArgs(
+                phase_b_output=phase_b,
+                suggested_queries=extraction.suggested_queries,
+            ),
+            search_provider=search,
+        )
+
+    concurrent = (
+        parallel and search is not None and image_search is not None and bool(media_url)
+    )
+    if concurrent:
+        from concurrent.futures import ThreadPoolExecutor
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            text_future = pool.submit(_text_query)
+            image_future = pool.submit(_image_query)
+            text_output = text_future.result()
+            image_response = image_future.result()
+    else:
+        text_output = _text_query()
+        image_response = _image_query()
+
     image_matches: list[ImageSearchResult] = []
     image_candidates: list[CandidateSource] = []
     query_hash = ""
-    if image_search is not None and media_url:
-        if raw.media_bytes:
-            filename = raw.metadata.get("local_filename", "upload.jpg")
-            image_response = image_search.search_image_bytes(
-                raw.media_bytes, filename=filename
-            )
-        else:
-            image_response = image_search.search_image(media_url)
+    if image_response is not None:
         image_matches = image_response.results
         query_hash = image_response.query_hash
         claimed = phase_b.structured_claim.temporal_reference
@@ -189,14 +219,28 @@ def _role_for_visual_match(
     return None
 
 
+def _context_richness(context: SourceContext | None) -> int:
+    """How many usable context fields a match carries (0 = cannot anchor)."""
+    if context is None:
+        return 0
+    return sum(
+        1
+        for value in (context.date, context.location, context.event, context.caption)
+        if value
+    )
+
+
 def _dedupe_image_candidates(
     candidates: list[CandidateSource],
 ) -> list[CandidateSource]:
     """Collapse reverse-image copies of the same photo to one origin candidate.
 
     Candidates sharing a perceptual hash are the same image; the earliest
-    dated copy is kept as the origin, the rest are demoted to neutral so the
-    trail has exactly one origin node for Phase E to compare against.
+    dated copy is kept as the origin, the rest are dropped so the trail has
+    exactly one origin node for Phase E to compare against. Undated copies are
+    resolved toward the one that actually carries a usable context (location,
+    event, caption) — a dated-less page that merely hosts the image cannot
+    anchor a context comparison.
     """
     kept: list[CandidateSource] = []
     chosen: dict[str, CandidateSource] = {}
@@ -211,6 +255,10 @@ def _dedupe_image_candidates(
         current_date = (current.context.date if current.context else None) or "9999"
         candidate_date = (candidate.context.date if candidate.context else None) or "9999"
         if candidate_date < current_date:
+            chosen[candidate.perceptual_hash] = candidate
+        elif candidate_date == current_date and _context_richness(
+            candidate.context
+        ) > _context_richness(current.context):
             chosen[candidate.perceptual_hash] = candidate
     kept.extend(chosen.values())
     return kept

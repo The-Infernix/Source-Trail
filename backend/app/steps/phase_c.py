@@ -18,7 +18,10 @@ class SourceDiscoveryStep:
         claim = args.phase_b_output.structured_claim
         queries = [q for q in args.suggested_queries if q]
         base = claim.claim.strip()
-        if base and base not in queries:
+        # A non-searchable claim (e.g. a media upload with no readable text) is
+        # display text only — it must never be turned into a web query, or the
+        # internal upload URL / placeholder phrase surfaces unrelated pages.
+        if base and base not in queries and claim.searchable:
             queries.append(base)
         if claim.event and claim.event not in base and claim.event not in queries:
             queries.append(claim.event)
@@ -31,10 +34,25 @@ class SourceDiscoveryStep:
         sources: list[CandidateSource] = []
         seen: set[str] = set()
         notes: list[str] = []
+        claim = args.phase_b_output.structured_claim
+        if not queries and not claim.searchable:
+            notes.append(
+                "The submitted media carried no readable text or caption, so "
+                "no text search was run; only reverse-image search was used."
+            )
         for query in queries:
             if self._search is None:
                 continue
-            response = self._search.search(query, max_results=10)
+            try:
+                response = self._search.search(query, max_results=10)
+            except Exception as exc:
+                # A provider outage (timeout, dropped connection, block) must
+                # never take down the investigation — record it and move on.
+                notes.append(
+                    f"Web search for {query!r} failed ({type(exc).__name__}); "
+                    "no candidates from that query."
+                )
+                continue
             notes.extend(response.notes)
             for result in response.results:
                 if result.url in seen:

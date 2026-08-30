@@ -39,6 +39,7 @@ class CandidateSource(BaseModel):
     provider: str = ""
     retrieved_at: str = ""
     perceptual_hash: str = ""
+    cached: bool = False
 
     @classmethod
     def from_search_result(cls, result: SearchResult) -> "CandidateSource":
@@ -52,6 +53,7 @@ class CandidateSource(BaseModel):
             context=result.context,
             provider=result.provider,
             retrieved_at=result.retrieved_at,
+            cached=result.cached,
         )
 
     @classmethod
@@ -73,6 +75,7 @@ class CandidateSource(BaseModel):
             provider=result.provider,
             retrieved_at=result.retrieved_at,
             perceptual_hash=result.perceptual_hash,
+            cached=result.cached,
         )
 
 

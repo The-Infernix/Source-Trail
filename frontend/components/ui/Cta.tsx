@@ -5,11 +5,11 @@ type Variant = "primary" | "secondary" | "ghost";
 
 const styles: Record<Variant, string> = {
   primary:
-    "bg-accent text-background shadow-[0_0_24px_rgb(180_255_58_/_0.18)] hover:bg-accent/90 focus-visible:outline-accent",
+    "bg-accent text-background shadow-[0_0_24px_rgb(180_255_58_/_0.18)] hover:bg-accent/90 active:scale-[0.98] focus-visible:outline-accent",
   secondary:
-    "border border-line bg-surface text-foreground hover:border-white/25 hover:bg-surface-2 focus-visible:outline-line",
+    "border border-line bg-surface text-foreground hover:border-white/25 hover:bg-surface-2 active:scale-[0.98] focus-visible:outline-line",
   ghost:
-    "text-muted hover:bg-surface hover:text-foreground focus-visible:outline-line",
+    "text-muted hover:bg-surface hover:text-foreground active:scale-[0.98] focus-visible:outline-line",
 };
 
 interface CtaProps {

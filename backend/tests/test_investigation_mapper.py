@@ -6,6 +6,7 @@ network, so the mapper and the API seam can be tested deterministically.
 
 from app.domain.claim import StructuredClaim
 from app.domain.context import SourceContext
+from app.domain.image_search import ImageSearchResult
 from app.domain.media import MediaIdentity
 from app.domain.phase_c import PhaseCOutput
 from app.domain.phase_d import PhaseDOutput, SourceTrail, TrailEdge, TrailNode
@@ -17,7 +18,7 @@ from app.domain.phase_e import (
 from app.domain.phase_b import PhaseBOutput
 from app.domain.phase_f import PhaseFOutput
 from app.domain.phase_g_args import PhaseGArgs
-from app.domain.source import Source, SourceGroup
+from app.domain.source import CandidateSource, Source, SourceGroup
 from app.domain.verification_result import (
     EvidenceItem,
     VerificationFinding,
@@ -304,7 +305,33 @@ def test_map_changes_from_phase_e_comparisons():
     result = map_run_to_investigation(build_synthetic_run())
     dims = {c.dimension for c in result.changes}
     assert dims == {"Event", "Location", "Date"}
-    assert all(c.type == "changed" for c in result.changes)
+    assert all(c.type == "reframing" for c in result.changes)
+
+
+def test_map_preserves_rich_drift_types_instead_of_collapsing():
+    run = build_synthetic_run()
+    run.phase_e.comparisons = [
+        ContextComparison(
+            dimension="Caption", original="a", current="b", change_type="reframing"
+        ),
+        ContextComparison(
+            dimension="Photographer",
+            original="Rick Wilking",
+            current="",
+            change_type="missing",
+        ),
+        ContextComparison(
+            dimension="Narrative",
+            original="x",
+            current="y",
+            change_type="unknown",
+        ),
+    ]
+    result = map_run_to_investigation(run)
+    by_dim = {c.dimension: c.type for c in result.changes}
+    assert by_dim["Caption"] == "reframing"
+    assert by_dim["Photographer"] == "missing"
+    assert by_dim["Narrative"] == "unknown"
 
 
 def test_map_same_comparisons_are_excluded():
@@ -355,8 +382,15 @@ def test_map_independence_is_the_three_level_lens():
     by_publisher = {p.publisher: p for p in lens.publishers}
     assert by_publisher["reuters"].independent is False
     assert by_publisher["lead stories"].independent is True
-    assert "2 source(s) found across 2 publisher(s)" in lens.conclusion
+    # v0.5 Independence 2.0: the conclusion now also names the reporting
+    # lineage count (Level 4) and dropped the old "found across" phrasing, so
+    # sources/publishers/lineages/groups are all stated explicitly.
+    assert "2 source(s) across 2 publisher(s) and 2 reporting lineage(s)" in lens.conclusion
     assert "only 1 independent evidence group(s)" in lens.conclusion
+    assert lens.lineageCount == 2
+    assert lens.independentGroupCount == 1
+    assert len(lens.lineages) == 2
+    assert len(lens.lineageGraph) >= 4
 
 
 def test_map_independence_is_never_conflated_with_publisher_count():
@@ -517,6 +551,18 @@ def test_map_handles_empty_pipeline_gracefully():
     assert result.sourceIndependence.groups == []
 
 
+def test_map_summary_notes_unidentifiable_media_when_nothing_was_found():
+    run = build_synthetic_run()
+    run.phase_e.origin_found = False
+    run.phase_e.comparisons = []
+    run.phase_e.original = ContextPair()
+    run.phase_e.current = ContextPair()
+    run.phase_d.normalized_sources = []
+    result = map_run_to_investigation(run)
+    assert result.contextStatus == "INSUFFICIENT"
+    assert "could not be identified" in result.summary
+
+
 def test_map_context_status_is_insufficient_without_reliable_origin():
     run = build_synthetic_run()
     run.phase_e.origin_found = False
@@ -529,3 +575,79 @@ def test_map_context_status_is_insufficient_without_reliable_origin():
     assert "No reliable origin" in result.summary
     assert "do not establish provenance" in result.summary
     assert "reliable earlier version" in result.learning.whatHappened
+
+
+def test_map_emits_evidence_graph_with_nodes_and_edges():
+    result = map_run_to_investigation(build_synthetic_run())
+    assert result.graph is not None
+    assert result.graph.nodes
+    assert result.graph.edges
+    ids = {n.id for n in result.graph.nodes}
+    assert "src_current" in ids
+    for edge in result.graph.edges:
+        assert edge.from_id in ids
+        assert edge.to_id in ids
+        assert edge.relationship
+        assert edge.label
+
+
+def test_map_graph_marks_the_submitted_media_node_current():
+    result = map_run_to_investigation(build_synthetic_run())
+    current = next(n for n in result.graph.nodes if n.id == "src_current")
+    assert current.current is True
+    others = [n for n in result.graph.nodes if n.id != "src_current"]
+    assert all(n.current is False for n in others)
+
+
+def test_map_graph_preserves_url_and_published_for_evidence_panels():
+    result = map_run_to_investigation(build_synthetic_run())
+    origin = next(n for n in result.graph.nodes if n.id == "src_0001")
+    assert origin.url == ORIGIN_URL
+    assert origin.published == "2014-03-31"
+    assert origin.domain == "pictures.reuters.com"
+
+
+def test_map_carries_claim_components():
+    result = map_run_to_investigation(build_synthetic_run())
+    assert result.claimComponents
+    assert {c.dimension for c in result.claimComponents} >= {
+        "location",
+        "date",
+        "event",
+        "attribution",
+    }
+    assert all(c.id and c.label and c.status for c in result.claimComponents)
+
+
+def test_map_search_transparency_reports_queries_providers_and_counts():
+    run = build_synthetic_run()
+    run.phase_c.queries = ["q1", "q2"]
+    run.phase_c.sources = [
+        CandidateSource(
+            url="https://example.com/1",
+            title="One",
+            provider="real_search",
+        ),
+        CandidateSource(
+            url="https://example.com/2",
+            title="Two",
+            provider="real_search",
+        ),
+    ]
+    run.image_matches = [
+        ImageSearchResult(
+            title="match",
+            url="https://images.example/1",
+            image_url="https://images.example/1.png",
+            match_type="similar",
+            provider="real_image_search",
+        )
+    ]
+    run.notes = ["Reverse-image search ran."]
+    result = map_run_to_investigation(run)
+    assert result.search is not None
+    assert result.search.queries == ["q1", "q2"]
+    assert set(result.search.providers) == {"real_search", "real_image_search"}
+    assert "Reverse-image search ran." in result.search.notes
+    assert result.search.sourceCount == 2
+    assert result.search.imageMatchCount == 1

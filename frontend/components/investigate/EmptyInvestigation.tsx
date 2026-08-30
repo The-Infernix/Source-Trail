@@ -24,7 +24,7 @@ export default function EmptyInvestigation() {
         </p>
         <Link
           href="/investigate"
-          className="mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-full bg-accent px-6 text-sm font-semibold text-background shadow-sm transition-colors hover:bg-accent/90"
+          className="mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-full bg-accent px-6 text-sm font-semibold text-background shadow-sm transition-colors hover:bg-accent/90 active:scale-[0.98]"
         >
           Start an investigation
           <span aria-hidden="true">→</span>

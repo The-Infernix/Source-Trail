@@ -1,29 +1,45 @@
 """Real reverse-image-search provider backed by Yandex image search.
 
-Yandex exposes reverse-image search at /images/search?rpt=imageview&url=...
-and, on networks where Google/Bing are bot-walled, still returns a
-server-rendered results page. The page embeds the matches as JSON
-(`cbirSites.sites` gives the hosting pages; `cbirOtherSizes` gives other
-copies of the image). Each match is enriched with a perceptual hash computed
-against the matched image file and a best-effort structured context derived
-from the match title/URL/domain.
+Reverse-image discovery is a two-step flow. Uploaded image bytes are POSTed
+to Yandex's search-by-image endpoint with a JSON `request` block; Yandex
+answers with a CBIR session id, and the actual results page is fetched
+separately from `…/images/search?rpt=imageview&cbir_id=…`. The upload
+response itself is never the results page — parsing it directly yields an
+empty interactive shell whose matches load client-side.
 
-When Yandex is unreachable or returns a bot/consent shell, the provider
-reports no matches plus an explanatory note so the investigation stays
-auditable rather than silently empty.
+The results page embeds the matches as JSON (`cbirSites.sites` gives the
+hosting pages; `cbirOtherSizes` gives other copies of the image). Each match
+is enriched with a perceptual hash computed against the matched image file
+and, when the query image hashed too, a 0..1 similarity score from the
+hash distance plus a best-effort structured context derived from the match
+title/URL/domain.
+
+Every outcome is tagged with a machine-readable `status`
+(SEARCH_REQUEST_FAILED / SEARCH_LANDING_PAGE / SEARCH_RESULTS_PARSED /
+SEARCH_RESULTS_EMPTY / PARSER_FAILED) plus observation counters on the
+response, so a run stays auditable and an empty result set is never silently
+confused with a broken request or an unparsable page.
 """
 
 import html
 import json
 import re
 from datetime import datetime, timezone
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import urlencode, parse_qsl, urlsplit, urlunsplit
 
 import httpx
 
 from app.adapters import image_hashing
 from app.domain.context import SourceContext
-from app.domain.image_search import ImageSearchResult, MediaSearchResponse
+from app.domain.image_search import (
+    STATUS_LANDING_PAGE,
+    STATUS_PARSER_FAILED,
+    STATUS_REQUEST_FAILED,
+    STATUS_RESULTS_EMPTY,
+    STATUS_RESULTS_PARSED,
+    ImageSearchResult,
+    MediaSearchResponse,
+)
 from app.interfaces.image_search_provider import ImageSearchProvider
 
 _YANDEX_URL = "https://yandex.com/images/search"
@@ -34,6 +50,18 @@ _DEFAULT_HEADERS = {
     ),
     "Accept-Language": "en-US,en;q=0.9",
 }
+
+# Candidate images whose perceptual similarity clears this bar are counted as
+# same-media. 0.8 is the evidence-intelligence "strong alignment" bucket and is
+# within the codebase's existing 12/64-bit dHash "same image" tolerance.
+_SAME_MEDIA_SIMILARITY = 0.8
+
+# The search-by-image upload needs the JSON request block Yandex uses to build
+# the CBIR session; plain HTML uploads only serve the interactive landing shell.
+_CBIR_REQUEST = json.dumps(
+    {"blocks": [{"block": "b-page_type_search-by-image__link"}]},
+    separators=(",", ":"),
+)
 
 # site objects look like {"title":..., "url":..., "domain":..., "originalImage":{...}}
 _DATE_PATH_RE = re.compile(r"/(20\d{2})/(\d{1,2})/(\d{1,2})/")
@@ -138,6 +166,87 @@ def _clean_url(url: str) -> str:
     return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(keep), ""))
 
 
+def _is_pre_search_landing(body: str) -> bool:
+    """True when Yandex served its interactive 'pre-search' landing page.
+
+    The landing page renders an empty shell whose result rows (cbirSites,
+    cbirSimilar, ...) are populated client-side via JavaScript, so a raw-HTTP
+    request cannot read matches from it even though the server has them.
+    """
+    return "cbir-landing" in body.lower() or "b-page_type_cbir-landing" in body.lower()
+
+
+def _results_url(cbir_id: str) -> str:
+    """Build the reverse-image results URL for a CBIR session id."""
+    return f"{_YANDEX_URL}?{urlencode({'rpt': 'imageview', 'cbir_id': cbir_id})}"
+
+
+def _cbir_upload_url(
+    client: httpx.Client,
+    data: bytes,
+    filename: str,
+    content_type: str,
+) -> tuple[str, str, str]:
+    """POST image bytes and return the URL of the CBIR results page.
+
+    Yandex answers a multipart upload with JSON when asked for the
+    search-by-image link block: the response carries the CBIR session id (or,
+    on legacy responses, a ready query string). The results page URL is rebuilt
+    from that session; it cannot be read from the upload response's HTML, which
+    is only the interactive landing shell.
+
+    Returns ``(results_url, status, note)``. On success ``results_url`` is a
+    URL and ``status``/``note`` are empty. On failure ``results_url`` is ""
+    and ``status``/``note`` describe the failure so the caller can tag the
+    outcome instead of collapsing every cause into "no matches". A dropped
+    connection raises ``httpx.HTTPError`` for the caller to handle.
+    """
+    response = client.post(
+        _YANDEX_URL,
+        params={"rpt": "imageview", "format": "json", "request": _CBIR_REQUEST},
+        files={"upfile": (filename, data, content_type)},
+    )
+    if response.status_code != 200:
+        return (
+            "",
+            STATUS_REQUEST_FAILED,
+            f"Yandex image search unreachable (HTTP {response.status_code}); "
+            "no visual matches could be retrieved from this network.",
+        )
+    try:
+        payload = json.loads(response.text)
+    except (ValueError, TypeError):
+        return (
+            "",
+            STATUS_PARSER_FAILED,
+            "Yandex answered the upload with a non-JSON response; "
+            "no CBIR search session could be parsed.",
+        )
+    blocks = payload.get("blocks") or []
+    if not blocks:
+        return (
+            "",
+            STATUS_PARSER_FAILED,
+            "Yandex accepted the upload but returned no CBIR search session; "
+            "no visual matches could be parsed.",
+        )
+    block_params = blocks[0].get("params") or {}
+    cbir_id = block_params.get("cbirId")
+    if cbir_id:
+        return _results_url(cbir_id), "", ""
+    legacy = block_params.get("url")
+    if legacy:
+        if legacy.startswith("http"):
+            return legacy, "", ""
+        return f"{_YANDEX_URL}?{legacy}", "", ""
+    return (
+        "",
+        STATUS_PARSER_FAILED,
+        "Yandex accepted the upload but returned no CBIR search session; "
+        "no visual matches could be parsed.",
+    )
+
+
 def _parse_date(image_url: str, title: str) -> str:
     for m in _DATE_PATH_RE.finditer(image_url):
         return f"{m.group(1)}-{int(m.group(2)):02d}-{int(m.group(3)):02d}"
@@ -190,7 +299,12 @@ def _context_from_match(title: str, image_url: str, domain: str) -> SourceContex
 
 
 class RealImageSearchProvider(ImageSearchProvider):
-    """ImageSearchProvider over Yandex reverse-image search."""
+    """ImageSearchProvider over Yandex reverse-image search.
+
+    ``search_image`` (remote URL) and ``search_image_bytes`` (upload) both
+    converge on the same results-page parsing and outcome classification; the
+    upload path additionally runs the CBIR session handshake first.
+    """
 
     provider_name = "real_image_search"
 
@@ -219,33 +333,37 @@ class RealImageSearchProvider(ImageSearchProvider):
                 "Query image could not be fetched/decoded; no query hash computed."
             )
 
-        response = self._client.get(
-            _YANDEX_URL,
-            params={"rpt": "imageview", "url": media_url},
-        )
-
-        matches: list[ImageSearchResult] = []
-        if response.status_code == 200:
-            matches = self._parse(response.text, retrieved_at)
-        if not matches and response.status_code != 200:
+        try:
+            response = self._client.get(
+                _YANDEX_URL,
+                params={"rpt": "imageview", "url": media_url},
+            )
+        except httpx.HTTPError as exc:
+            notes.append(
+                f"Yandex image search unreachable ({exc}); "
+                "no visual matches could be retrieved from this network."
+            )
+            return MediaSearchResponse(
+                media_url=media_url,
+                results=[],
+                notes=notes,
+                query_hash=query_hash,
+                status=STATUS_REQUEST_FAILED,
+            )
+        if response.status_code != 200:
             notes.append(
                 f"Yandex image search unreachable (HTTP {response.status_code}); "
                 "no visual matches could be retrieved from this network."
             )
-        elif "captcha" in response.text.lower():
-            notes.append("Yandex image search served a bot check; no matches parsed.")
-        elif not matches:
-            notes.append("Yandex image search returned no matches.")
-        else:
-            notes.append(
-                f"Yandex image search returned {len(matches)} visual match(es)."
+            return MediaSearchResponse(
+                media_url=media_url,
+                results=[],
+                notes=notes,
+                query_hash=query_hash,
+                status=STATUS_REQUEST_FAILED,
             )
-
-        return MediaSearchResponse(
-            media_url=media_url,
-            results=matches[:max_results],
-            notes=notes,
-            query_hash=query_hash,
+        return self._outcome(
+            media_url, response.text, retrieved_at, query_hash, max_results, notes
         )
 
     def search_image_bytes(
@@ -258,9 +376,11 @@ class RealImageSearchProvider(ImageSearchProvider):
     ) -> MediaSearchResponse:
         """Reverse-image search with raw image bytes (Yandex multipart upload).
 
-        Used for locally uploaded media: the file lives on localhost, which
-        Yandex cannot fetch, so the bytes are POSTed directly under the
-        `upfile` field Yandex expects for file uploads.
+        Local media cannot be fetched by Yandex, so the bytes are POSTed under
+        the `upfile` field. The upload is only a session handshake: Yandex
+        answers with a CBIR session id, and the actual results page is fetched
+        from the returned search URL and parsed there. The upload response's own
+        HTML is just the interactive landing shell and is never parsed.
         """
         retrieved_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
         query_hash = ""
@@ -276,10 +396,8 @@ class RealImageSearchProvider(ImageSearchProvider):
             )
 
         try:
-            response = self._client.post(
-                _YANDEX_URL,
-                params={"rpt": "imageview"},
-                files={"upfile": (filename, data, content_type)},
+            results_url, session_status, session_note = _cbir_upload_url(
+                self._client, data, filename, content_type
             )
         except httpx.HTTPError as exc:
             notes.append(
@@ -291,33 +409,155 @@ class RealImageSearchProvider(ImageSearchProvider):
                 results=[],
                 notes=notes,
                 query_hash=query_hash,
+                status=STATUS_REQUEST_FAILED,
+            )
+        if not results_url:
+            notes.append(session_note)
+            return MediaSearchResponse(
+                media_url=filename,
+                results=[],
+                notes=notes,
+                query_hash=query_hash,
+                status=session_status,
             )
 
-        matches: list[ImageSearchResult] = []
-        if response.status_code == 200:
-            matches = self._parse(response.text, retrieved_at)
-        if not matches and response.status_code != 200:
+        try:
+            response = self._client.get(results_url)
+        except httpx.HTTPError as exc:
+            notes.append(
+                f"Yandex image search unreachable ({exc}); "
+                "no visual matches could be retrieved from this network."
+            )
+            return MediaSearchResponse(
+                media_url=filename,
+                results=[],
+                notes=notes,
+                query_hash=query_hash,
+                status=STATUS_REQUEST_FAILED,
+            )
+        if response.status_code != 200:
             notes.append(
                 f"Yandex image search unreachable (HTTP {response.status_code}); "
                 "no visual matches could be retrieved from this network."
             )
-        elif "captcha" in response.text.lower():
-            notes.append("Yandex image search served a bot check; no matches parsed.")
-        elif not matches:
-            notes.append("Yandex image search returned no matches.")
-        else:
+            return MediaSearchResponse(
+                media_url=filename,
+                results=[],
+                notes=notes,
+                query_hash=query_hash,
+                status=STATUS_REQUEST_FAILED,
+            )
+        return self._outcome(
+            filename, response.text, retrieved_at, query_hash, max_results, notes
+        )
+
+    def _outcome(
+        self,
+        media_url: str,
+        body: str,
+        retrieved_at: str,
+        query_hash: str,
+        max_results: int,
+        notes: list[str] | None = None,
+    ) -> MediaSearchResponse:
+        """Classify a results-page body into an auditable MediaSearchResponse.
+
+        The status distinguishes a request failure, the JS-only landing shell,
+        an actual results page, a genuinely empty result set, and a parse
+        failure, so "no matches" never silently conflates different causes.
+        Incoming `notes` (e.g. a missing query hash) are preserved and
+        extended, never replaced.
+        """
+        notes = list(notes or [])
+        if not body:
+            notes.append(
+                "Yandex returned an empty response body; no visual matches parsed."
+            )
+            return MediaSearchResponse(
+                media_url=media_url,
+                results=[],
+                notes=notes,
+                query_hash=query_hash,
+                status=STATUS_PARSER_FAILED,
+            )
+        if _is_pre_search_landing(body):
+            notes.append(
+                "Yandex served an interactive preview page whose results load "
+                "via JavaScript, so no visual matches could be parsed from the "
+                "raw response."
+            )
+            return MediaSearchResponse(
+                media_url=media_url,
+                results=[],
+                notes=notes,
+                query_hash=query_hash,
+                status=STATUS_LANDING_PAGE,
+            )
+        if "captcha" in body.lower():
+            notes.append(
+                "Yandex image search served a bot check; no matches parsed."
+            )
+            return MediaSearchResponse(
+                media_url=media_url,
+                results=[],
+                notes=notes,
+                query_hash=query_hash,
+                status=STATUS_REQUEST_FAILED,
+            )
+        try:
+            matches, raw_sites, raw_other = self._parse(body, retrieved_at, query_hash)
+        except Exception as exc:
+            notes.append(
+                "Yandex returned a results page but parsing it failed "
+                f"({type(exc).__name__}); no visual matches parsed."
+            )
+            return MediaSearchResponse(
+                media_url=media_url,
+                results=[],
+                notes=notes,
+                query_hash=query_hash,
+                status=STATUS_PARSER_FAILED,
+            )
+
+        downloaded = sum(1 for m in matches if m.perceptual_hash)
+        same_media = sum(
+            1
+            for m in matches
+            if m.similarity is not None and m.similarity >= _SAME_MEDIA_SIMILARITY
+        )
+        if matches:
+            status = STATUS_RESULTS_PARSED
             notes.append(
                 f"Yandex image search returned {len(matches)} visual match(es)."
             )
-
+        else:
+            status = STATUS_RESULTS_EMPTY
+            notes.append("Yandex image search returned no matches.")
         return MediaSearchResponse(
-            media_url=filename,
+            media_url=media_url,
             results=matches[:max_results],
             notes=notes,
             query_hash=query_hash,
+            status=status,
+            raw_candidate_count=raw_sites + raw_other,
+            parsed_candidate_count=len(matches),
+            downloaded_candidate_count=downloaded,
+            same_media_candidate_count=same_media,
         )
 
-    def _parse(self, body: str, retrieved_at: str) -> list[ImageSearchResult]:
+    def _parse(
+        self, body: str, retrieved_at: str, query_hash: str = ""
+    ) -> tuple[list[ImageSearchResult], int, int]:
+        """Parse the results page into matches plus raw-candidate counters.
+
+        Returns ``(matches, raw_site_count, raw_other_size_count)`` where the
+        raw counts are what Yandex listed before de-duplication/filtering, so
+        callers can tell "Yandex found nothing" from "the parser dropped
+        everything". When ``query_hash`` is present, every candidate whose image
+        hashed successfully is scored with a 0..1 similarity derived from the
+        perceptual-hash distance (1 - hamming/64), which is what feeds the
+        same-media evidence later.
+        """
         unescaped = html.unescape(body)
         sites: list = []
         cbir_sites = _json_value(unescaped, '"cbirSites"')
@@ -326,17 +566,26 @@ class RealImageSearchProvider(ImageSearchProvider):
         other_sizes = _json_value(unescaped, '"cbirOtherSizes"')
 
         copy_urls: list[str] = []
-        items = (other_sizes or {}).get("items", {}) if isinstance(other_sizes, dict) else {}
+        raw_other_count = 0
+        items = (
+            (other_sizes or {}).get("items", {})
+            if isinstance(other_sizes, dict)
+            else {}
+        )
         for group in ("small_dups", "medium_dups", "large_dups"):
-            for entry in items.get(group, []):
+            group_items = items.get(group, []) if isinstance(items, dict) else []
+            raw_other_count += len(group_items)
+            for entry in group_items:
                 if isinstance(entry, dict) and entry.get("url"):
                     copy_urls.append(entry["url"])
 
         results: list[ImageSearchResult] = []
         seen: set[str] = set()
+        raw_site_count = 0
         for site in sites:
             if not isinstance(site, dict):
                 continue
+            raw_site_count += 1
             title = (site.get("title") or "").strip()
             page_url = _clean_url(site.get("url") or "")
             domain = site.get("domain") or ""
@@ -361,11 +610,20 @@ class RealImageSearchProvider(ImageSearchProvider):
                 context=_context_from_match(title, image_url, domain),
             )
             if self._hash_matches and image_url:
-                match.perceptual_hash = image_hashing.perceptual_hash_url(self._client, image_url)
+                match.perceptual_hash = image_hashing.perceptual_hash_url(
+                    self._client, image_url
+                )
             elif not image_url and copy_urls:
-                match.perceptual_hash = image_hashing.perceptual_hash_url(self._client, copy_urls[0])
+                match.perceptual_hash = image_hashing.perceptual_hash_url(
+                    self._client, copy_urls[0]
+                )
+            if match.perceptual_hash and query_hash:
+                distance = image_hashing.hamming_distance(
+                    query_hash, match.perceptual_hash
+                )
+                match.similarity = 1 - distance / 64.0
             results.append(match)
-        return results
+        return results, raw_site_count, raw_other_count
 
     def close(self) -> None:
         self._client.close()

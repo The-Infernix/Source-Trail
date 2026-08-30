@@ -20,7 +20,7 @@ def test_url_input_is_accepted_by_real_mode(monkeypatch):
     monkeypatch.setattr(
         investigation_service,
         "run_investigation",
-        lambda raw, *, search, image_search: run,
+        lambda raw, *, search, image_search, parallel=True: run,
     )
     monkeypatch.setattr(
         investigation_service,
@@ -59,7 +59,7 @@ def test_default_mode_runs_pipeline_and_maps_response(monkeypatch):
     monkeypatch.setattr(
         investigation_service,
         "run_investigation",
-        lambda raw, *, search, image_search: run,
+        lambda raw, *, search, image_search, parallel=True: run,
     )
 
     response = client.post(
@@ -103,7 +103,7 @@ def test_default_mode_never_surfaces_demo_content(monkeypatch):
     monkeypatch.setattr(
         investigation_service,
         "run_investigation",
-        lambda raw, *, search, image_search: run,
+        lambda raw, *, search, image_search, parallel=True: run,
     )
     response = client.post(
         "/api/investigations",

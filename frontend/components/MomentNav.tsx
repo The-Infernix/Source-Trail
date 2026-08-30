@@ -22,15 +22,15 @@ const MOMENTS: Moment[] = [
     order: 2,
   },
   {
-    key: "understand",
-    label: "Understand",
-    href: "/investigate/workspace#understand",
+    key: "question",
+    label: "Question",
+    href: "/investigate/workspace#question",
     order: 3,
   },
   {
-    key: "your-part",
-    label: "Your Part",
-    href: "/investigate/workspace#your-part",
+    key: "decide",
+    label: "Decide",
+    href: "/investigate/workspace#decide",
     order: 4,
   },
 ];
@@ -49,19 +49,20 @@ function useHash(): string {
 function activeKey(pathname: string, hash: string): string {
   if (pathname === "/investigate") return "drop";
   if (pathname === "/investigate/workspace") {
-    if (hash === "#your-part") return "your-part";
-    if (hash === "#understand") return "understand";
+    // Legacy anchors (#understand / #your-part) map onto the renamed sections.
+    if (hash === "#your-part" || hash === "#decide") return "decide";
+    if (hash === "#understand" || hash === "#question") return "question";
     return "investigate";
   }
-  if (pathname === "/investigate/result") return "understand";
-  if (pathname === "/investigate/your-part") return "your-part";
+  if (pathname === "/investigate/result") return "question";
+  if (pathname === "/investigate/your-part") return "decide";
   return "investigate";
 }
 
 /**
- * The four-moment flow (Drop → Investigate → Understand → Your Part),
- * replacing the old 10-step wizard. The investigation itself — Trace,
- * Context and Evidence — lives inside the workspace as one screen.
+ * The four-moment flow (Drop → Investigate → Question → Decide), replacing
+ * the old 10-step wizard. The investigation itself — Trace, Compare, Connect
+ * — lives inside the workspace as one screen.
  */
 export default function MomentNav() {
   const pathname = usePathname();

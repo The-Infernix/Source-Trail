@@ -161,7 +161,11 @@ def test_changed_state_renders_your_part_lens_and_checklist():
 
     lens = result.sourceIndependence
     assert lens.sources and lens.publishers and lens.groups
-    assert "source(s) found across" in lens.conclusion
+    # v0.5 Independence 2.0: conclusion also states the reporting-lineage
+    # count and reworded "found across" -> "across ... reporting lineage(s)".
+    assert "reporting lineage(s)" in lens.conclusion
+    assert lens.lineageCount >= 1
+    assert lens.independentGroupCount == len(lens.groups)
 
     _assert_no_verdict(result)
 

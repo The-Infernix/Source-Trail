@@ -30,25 +30,40 @@ export const FEED_PHASES: FeedPhase[] = [
   {
     id: "b",
     label: "Extracting the claim",
-    doneLabel: (inv) =>
-      `Claim extracted · ${inv.entities.length} entit${
+    doneLabel: (inv) => {
+      const parts = inv.claimComponents?.length ?? 0;
+      const entityBits = `${inv.entities.length} entit${
         inv.entities.length === 1 ? "y" : "ies"
-      }`,
+      }`;
+      return parts > 0
+        ? `Claim extracted · ${entityBits} · ${parts} parts`
+        : `Claim extracted · ${entityBits}`;
+    },
   },
   {
     id: "c",
     label: "Searching for earlier versions",
     slow: true,
-    doneLabel: (inv) =>
-      `${inv.sourceIndependence.sources.length} source${
-        inv.sourceIndependence.sources.length === 1 ? "" : "s"
-      } discovered`,
+    doneLabel: (inv) => {
+      const count = inv.search?.sourceCount ?? inv.sourceIndependence.sources.length;
+      const imageBits =
+        (inv.search?.imageMatchCount ?? 0) > 0
+          ? ` · ${inv.search?.imageMatchCount} image match${
+              (inv.search?.imageMatchCount ?? 0) === 1 ? "" : "es"
+            }`
+          : "";
+      return `${count} source${count === 1 ? "" : "s"} discovered${imageBits}`;
+    },
   },
   {
     id: "d",
     label: "Building the provenance trail",
-    doneLabel: (inv) =>
-      `${inv.trail.length} step${inv.trail.length === 1 ? "" : "s"} on the trail`,
+    doneLabel: (inv) => {
+      const graphNodes = inv.graph?.nodes?.length ?? 0;
+      if (graphNodes > 0)
+        return `${graphNodes} node${graphNodes === 1 ? "" : "s"} on the graph`;
+      return `${inv.trail.length} step${inv.trail.length === 1 ? "" : "s"} on the trail`;
+    },
   },
   {
     id: "e",
@@ -90,10 +105,10 @@ export function feedSummary(inv: Investigation): {
   }
   if (inv.changes.length > 0) {
     return {
-      tone: "warning",
+      tone: "accent",
       text: `${inv.changes.length} contextual difference${
         inv.changes.length === 1 ? "" : "s"
-      } found`,
+      } found — same media, different story`,
     };
   }
   return {
@@ -145,7 +160,7 @@ export default function ActivityFeed({
         )}
       </div>
 
-      <ol className="mt-4">
+      <ol aria-label="Investigation progress" className="mt-4">
         {FEED_PHASES.map((phase, i) => {
           const done = feedFinal ? true : i < feedDone;
           const working = !feedFinal && i === workingIndex;
@@ -230,6 +245,7 @@ export default function ActivityFeed({
 
       {complete && investigation ? (
         <motion.p
+          role="status"
           initial={{ opacity: 0, y: 8, filter: "blur(4px)" }}
           animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
           transition={{ type: "spring", stiffness: 260, damping: 20 }}

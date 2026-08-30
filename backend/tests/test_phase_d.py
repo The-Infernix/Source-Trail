@@ -1,5 +1,6 @@
 from app.adapters.deterministic_source_matcher import DeterministicSourceMatcher
 from app.domain.claim import StructuredClaim
+from app.domain.context import SourceContext
 from app.domain.media import MediaIdentity, extract_archive_reference
 from app.domain.phase_b import PhaseBOutput
 from app.domain.phase_c import PhaseCOutput
@@ -118,6 +119,117 @@ def test_origin_without_media_match_is_demoted():
     assert demoted.kind == "article"
     assert output.normalized_sources[0].role == "article"
     assert any("demoted" in o for o in output.observations)
+
+
+def test_undated_visual_match_is_elevated_to_origin():
+    output = run(
+        _build(
+            [
+                _candidate(
+                    "https://www.gettyimages.com/detail/news-photo/481319913",
+                    title="Getty Images: Oso mudslide rescue photo",
+                    perceptual_hash="ec0f5bdb64a4bcb6",
+                    context=SourceContext(
+                        location="Oso, Washington, United States",
+                        event="mudslide",
+                    ),
+                ),
+                _candidate(
+                    "https://apnews.com/fc", title="AP Fact Check", role="factcheck"
+                ),
+            ],
+            input_media=MediaIdentity(
+                media_kind="image",
+                media_url="/uploads/386c19ccda25.png",
+                perceptual_hash="ec0f5bdb64a4bcb6",
+            ),
+        )
+    )
+    origin = next(n for n in output.trail.nodes if n.kind == "origin")
+    assert origin.url == "https://www.gettyimages.com/detail/news-photo/481319913"
+    same = [e for e in output.trail.edges if e.relationship == "SAME_MEDIA"]
+    assert same and same[0].to_id == origin.id
+    origin_source = next(
+        s for s in output.normalized_sources if s.id == origin.source_id
+    )
+    assert origin_source.role == "origin"
+    assert any("Origin established" in o for o in output.observations)
+
+
+def test_contextless_visual_match_is_not_elevated():
+    output = run(
+        _build(
+            [
+                _candidate(
+                    "https://www.gettyimages.com/detail/news-photo/481319913",
+                    title="Getty Images: Oso mudslide rescue photo",
+                    perceptual_hash="ec0f5bdb64a4bcb6",
+                ),
+            ],
+            input_media=MediaIdentity(
+                media_kind="image",
+                media_url="/uploads/386c19ccda25.png",
+                perceptual_hash="ec0f5bdb64a4bcb6",
+            ),
+        )
+    )
+    # Matched as the same media but carries no context: it cannot anchor a
+    # Phase E comparison, so it must not be promoted to origin.
+    assert "origin" not in {n.kind for n in output.trail.nodes}
+    assert [e for e in output.trail.edges if e.relationship == "SAME_MEDIA"]
+
+
+def test_unmatched_undated_source_is_not_elevated():
+    output = run(
+        _build(
+            [_candidate("https://example.com/photo-page", title="Undated photo page")],
+            input_media=MediaIdentity(
+                media_kind="image",
+                media_url="/uploads/386c19ccda25.png",
+                perceptual_hash="ec0f5bdb64a4bcb6",
+            ),
+        )
+    )
+    assert "origin" not in {n.kind for n in output.trail.nodes}
+    assert not [
+        e for e in output.trail.edges if e.relationship == "SAME_MEDIA"
+    ]
+    assert any("unattributed" in o for o in output.observations)
+
+
+def test_pre_tagged_origin_wins_over_undated_visual_match():
+    output = run(
+        _build(
+            [
+                _candidate(
+                    ARCHIVE_URL,
+                    title="Reuters archive",
+                    role="origin",
+                    published="2014-03-30",
+                ),
+                _candidate(
+                    "https://www.gettyimages.com/detail/news-photo/481319913",
+                    title="Getty Images: Oso mudslide rescue photo",
+                    perceptual_hash="ec0f5bdb64a4bcb6",
+                    context=SourceContext(
+                        location="Oso, Washington, United States",
+                        event="mudslide",
+                    ),
+                ),
+            ],
+            input_media=MediaIdentity(
+                media_kind="image",
+                media_url=ARCHIVE_URL,
+                archive_reference=ARCHIVE_REF,
+                perceptual_hash="ec0f5bdb64a4bcb6",
+            ),
+        )
+    )
+    origin = next(n for n in output.trail.nodes if n.kind == "origin")
+    assert origin.id == "src_0001"
+    assert origin.url == ARCHIVE_URL
+    getty = next(n for n in output.trail.nodes if n.id == "src_0002")
+    assert getty.kind == "source"
 
 
 def test_quote_origin_without_shared_quote_is_demoted():

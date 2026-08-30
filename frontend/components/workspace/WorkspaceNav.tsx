@@ -5,10 +5,10 @@ import { useEffect, useState } from "react";
 
 const SECTIONS = [
   { id: "trace", label: "Trace" },
-  { id: "context", label: "Context" },
-  { id: "evidence", label: "Evidence" },
-  { id: "understand", label: "Understand" },
-  { id: "your-part", label: "Your Part" },
+  { id: "compare", label: "Compare" },
+  { id: "connect", label: "Connect" },
+  { id: "question", label: "Question" },
+  { id: "decide", label: "Decide" },
 ];
 
 /**

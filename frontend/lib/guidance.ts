@@ -1,8 +1,11 @@
 import type {
+  ClaimComponent,
   EvidenceChecklist,
+  EvidenceGraph,
+  EvidenceIntelligence,
   GuidanceBlock,
-  GuidanceConfidence,
   Investigation,
+  SearchTransparency,
   SourceIndependence,
   YourPart,
 } from "./types";
@@ -35,22 +38,118 @@ export function normalizeInvestigation(
     yourPart: inv.yourPart ?? fallbackYourPart(inv),
     checklist: inv.checklist ?? fallbackChecklist(inv),
     sourceIndependence: fallbackIndependence(inv),
+    graph: inv.graph ?? fallbackGraph(inv),
+    claimComponents: inv.claimComponents ?? fallbackClaimComponents(inv),
+    search: inv.search ?? fallbackSearch(),
+    intelligence: inv.intelligence ?? fallbackIntelligence(),
+  };
+}
+
+/**
+ * Builds a minimal linear evidence graph from the flattened `trail` for
+ * sessions persisted before the graph contract shipped.
+ */
+function fallbackGraph(inv: Investigation): EvidenceGraph {
+  const nodes = inv.trail.map((node, i) => ({
+    id: node.id ?? `src_${String(i).padStart(4, "0")}`,
+    label: node.label,
+    kind: node.kind,
+    detail: node.detail,
+    url: node.url,
+    domain: node.domain,
+    published: node.published,
+    current: i === inv.trail.length - 1,
+  }));
+  const edges = nodes.slice(1).map((node, i) => ({
+    from_id: nodes[i].id,
+    to_id: node.id,
+    relationship: i === 0 ? "SAME_MEDIA" : "REPOST_OF",
+    label: i === 0 ? "same media" : "reposted as",
+    confidence: 0,
+    evidence: [] as string[],
+  }));
+  return { nodes, edges };
+}
+
+/**
+ * Derives a best-effort claim decomposition for older sessions whose payload
+ * predates claim components. This is only ever a presentation fallback; new
+ * investigations carry the engine's own decomposition.
+ */
+function fallbackClaimComponents(inv: Investigation): ClaimComponent[] {
+  const parts: ClaimComponent[] = [];
+  const text = inv.claim ?? "";
+  if (/(photo|photograph|picture|image|screenshot|video|footage|clip)/i.test(text)) {
+    parts.push({
+      id: "comp_00",
+      dimension: "image_identity",
+      label: "Image identity",
+      value: "the media is claimed to show the subject of the claim",
+      status: "asserted",
+    });
+  }
+  const candidates = [
+    { id: "comp_01", dimension: "location", label: "Location", value: inv.originalSource?.location },
+    { id: "comp_02", dimension: "date", label: "Date", value: inv.originalSource?.date },
+    { id: "comp_03", dimension: "event", label: "Event", value: undefined },
+    { id: "comp_04", dimension: "attribution", label: "Attribution", value: undefined },
+  ];
+  for (const c of candidates) {
+    parts.push({
+      id: c.id,
+      dimension: c.dimension,
+      label: c.label,
+      value: c.value && c.value.trim() ? c.value : "unknown",
+      status: c.value && c.value.trim() ? "asserted" : "unknown",
+    });
+  }
+  return parts;
+}
+
+function fallbackSearch(): SearchTransparency {
+  return {
+    queries: [],
+    providers: [],
+    notes: [],
+    sourceCount: 0,
+    imageMatchCount: 0,
   };
 }
 
 /**
  * Heals sessions persisted before v0.3, whose `sourceIndependence` still has
- * the old `posts` shape instead of the three-level lens.
+ * the old `posts` shape instead of the three-level lens. Also backfills the
+ * v0.5 Level-4 lineage fields for payloads persisted before Independence 2.0.
  */
 function fallbackIndependence(inv: Investigation): SourceIndependence {
   const existing = inv.sourceIndependence as SourceIndependence | undefined;
-  if (existing && Array.isArray(existing.sources)) return existing;
+  if (existing && Array.isArray(existing.sources)) {
+    return {
+      ...existing,
+      lineageCount: existing.lineageCount ?? 0,
+      independentGroupCount: existing.independentGroupCount ?? 0,
+      lineages: existing.lineages ?? [],
+      lineageGraph: existing.lineageGraph ?? [],
+    };
+  }
   return {
     conclusion: "Source independence is shown for new investigations.",
     sources: [],
     publishers: [],
     groups: [],
+    lineageCount: 0,
+    independentGroupCount: 0,
+    lineages: [],
+    lineageGraph: [],
   };
+}
+
+/**
+ * The Evidence Intelligence block predates older persisted sessions. It is
+ * always real evidence or nothing: empty lists, never fabricated objects.
+ */
+function fallbackIntelligence(): EvidenceIntelligence {
+  return { objects: [], dna: [], narrative: [], counterEvidence: [] };
 }
 
 function fallbackYourPart(inv: Investigation): YourPart {
@@ -208,24 +307,3 @@ export function getGuidanceShape(inv: Investigation): GuidanceShape {
   );
   return hasChange ? "changed" : "consistent";
 }
-
-export const confidenceMeta: Record<
-  GuidanceConfidence,
-  { label: string; dot: string; badge: string }
-> = {
-  HIGH: {
-    label: "Strongly supported by independent sources",
-    dot: "bg-emerald-500",
-    badge: "bg-emerald-50 text-emerald-800 ring-emerald-200",
-  },
-  MODERATE: {
-    label: "Supported by the original source",
-    dot: "bg-sky-500",
-    badge: "bg-sky-50 text-sky-800 ring-sky-200",
-  },
-  LOW: {
-    label: "Limited supporting evidence",
-    dot: "bg-amber-500",
-    badge: "bg-amber-50 text-amber-800 ring-amber-200",
-  },
-};

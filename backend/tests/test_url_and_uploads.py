@@ -154,7 +154,7 @@ def test_url_input_uses_fetched_page_as_claim(monkeypatch):
 
     monkeypatch.setattr(investigation_service, "fetch_url", fake_fetch)
 
-    def fake_run(raw, *, search, image_search):
+    def fake_run(raw, *, search, image_search, parallel=True):
         captured["raw"] = raw
         return run
 
@@ -185,7 +185,7 @@ def test_url_input_falls_back_to_bare_url_when_fetch_fails(monkeypatch):
         ),
     )
 
-    def fake_run(raw, *, search, image_search):
+    def fake_run(raw, *, search, image_search, parallel=True):
         captured["raw"] = raw
         return run
 

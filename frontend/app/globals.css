@@ -261,7 +261,9 @@ body {
   .pulse-ring::before,
   .breathe-glow,
   .radar::before,
-  .dash-draw {
+  .dash-draw,
+  .trail-pulse,
+  .caret-blink {
     animation: none !important;
   }
   ::view-transition-old(*),

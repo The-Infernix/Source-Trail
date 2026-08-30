@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 
 from app.domain.claim import ClaimType, StructuredClaim
+from app.services.claim_decomposition import decompose_claim
 from app.services.input_service import NormalizedInput, clean_text
 
 # Canonical name -> text aliases. Looked up case-insensitively. The first
@@ -344,7 +345,7 @@ def extract_claim(normalized: NormalizedInput) -> StructuredClaim:
     if any("camp nou" in entity.lower() for entity in entities) and "FC Barcelona" not in entities:
         entities.append("FC Barcelona")
 
-    return StructuredClaim(
+    claim = StructuredClaim(
         claim=text,
         entities=entities,
         location=location,
@@ -352,3 +353,5 @@ def extract_claim(normalized: NormalizedInput) -> StructuredClaim:
         temporal_reference=_find_temporal(text, normalized.metadata),
         claim_type=claim_type,
     )
+    claim.components = decompose_claim(claim, normalized.type)
+    return claim

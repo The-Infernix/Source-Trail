@@ -20,11 +20,79 @@ export function isChanged(type: string): boolean {
   return type !== "same";
 }
 
-export interface ContextRow {
+export type DriftType =
+  | "same"
+  | "changed"
+  | "reframing"
+  | "missing"
+  | "added"
+  | "conflicting"
+  | "unknown";
+
+/**
+ * Semantic labels for every drift state. "changed" is the broad umbrella the
+ * engine has always used; the rest name the specific drift. Colors are
+ * semantic, never "green = true / red = fake".
+ */
+type DriftMeta = {
+  label: string;
+  dot: string;
+  chip: string;
+  row: string;
+};
+
+export const DRIFT_META: Record<DriftType, DriftMeta> = {
+  same: {
+    label: "same",
+    dot: "bg-accent",
+    chip: "border-accent/40 bg-accent/10 text-accent",
+    row: "border-transparent",
+  },
+  changed: {
+    label: "changed",
+    dot: "bg-warning",
+    chip: "border-warning/40 bg-warning/10 text-warning",
+    row: "border-warning/20",
+  },
+  reframing: {
+    label: "reframed",
+    dot: "bg-warning",
+    chip: "border-warning/40 bg-warning/10 text-warning",
+    row: "border-warning/20",
+  },
+  missing: {
+    label: "missing",
+    dot: "bg-muted",
+    chip: "border-line bg-surface-2 text-muted",
+    row: "border-transparent",
+  },
+  added: {
+    label: "added",
+    dot: "bg-info",
+    chip: "border-info/40 bg-info/10 text-info",
+    row: "border-info/20",
+  },
+  conflicting: {
+    label: "conflicting",
+    dot: "bg-danger",
+    chip: "border-danger/40 bg-danger/10 text-danger",
+    row: "border-danger/20",
+  },
+  unknown: {
+    label: "unknown",
+    dot: "bg-muted",
+    chip: "border-dashed border-line bg-surface-2 text-muted",
+    row: "border-transparent",
+  },
+};
+
+export function driftMeta(type: string): DriftMeta {
+  return DRIFT_META[type as DriftType] ?? DRIFT_META.changed;
+}export interface ContextRow {
   dimension: string;
   original: string;
   current: string;
-  type: "changed" | "missing" | "same";
+  type: DriftType;
 }
 
 /** Rows to render: the real changes, or a same-value fallback when none. */
@@ -99,21 +167,20 @@ export function ChangeTag({
   dimension: string;
   tone?: "default" | "card";
 }) {
+  const meta = driftMeta(type);
   const changed = isChanged(type);
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] font-bold uppercase tracking-widest ${
         tone === "card"
-          ? changed
-            ? "border-warning/40 bg-warning/10 text-warning"
-            : "border-line bg-surface-2 text-muted"
+          ? meta.chip
           : changed
             ? "border-accent/40 bg-accent/10 text-accent"
             : "border-line bg-surface-2 text-muted"
       }`}
     >
-      {changed ? "⚠" : "·"}
-      {dimensionLabel(dimension)} {changed ? "changed" : "same"}
+      <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} aria-hidden="true" />
+      {dimensionLabel(dimension)} {meta.label}
     </span>
   );
 }

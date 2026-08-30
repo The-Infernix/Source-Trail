@@ -20,6 +20,11 @@ _NO_RELIABLE_ORIGIN_TEXT = (
     "compare an earlier version of it."
 )
 
+_NO_MEDIA_FOUND_TEXT = (
+    "This media could not be identified: no sources about it were found, so "
+    "its origin and context could not be established."
+)
+
 _CONSISTENT_TEXT = (
     "The media you submitted matches the earliest verified version we found; "
     "their context is consistent."
@@ -48,8 +53,9 @@ class DeterministicGuidanceAnalyzer:
     # --- shapes ------------------------------------------------------------
 
     def _insufficient_origin(self, args: PhaseGArgs) -> PhaseGOutput:
+        nothing_found = not args.phase_d_output.normalized_sources
         statement = GuidanceStatement(
-            text=_NO_RELIABLE_ORIGIN_TEXT,
+            text=_NO_MEDIA_FOUND_TEXT if nothing_found else _NO_RELIABLE_ORIGIN_TEXT,
             confidence="LOW",
             basis="E origin_found=False",
             kind="provenance",
@@ -63,15 +69,27 @@ class DeterministicGuidanceAnalyzer:
                 "Can you find where this media first appeared, or who originally "
                 "posted it?"
             ),
-            actions=[
-                "Open the articles about the claim (shown as discovery only)",
-                "Look for the media on the original platform or archive",
-            ],
+            actions=(
+                [
+                    "Try a reverse-image search on another service (e.g. Google "
+                    "or Bing Images)",
+                    "Look for the media on the original platform or archive",
+                ]
+                if nothing_found
+                else [
+                    "Open the articles about the claim (shown as discovery only)",
+                    "Look for the media on the original platform or archive",
+                ]
+            ),
             your_part=YourPart(
                 headline="Look for where this media first appeared",
                 why=(
-                    "No discovered source could be verified as the same media, "
-                    "so the first step is finding who originally posted it."
+                    _NO_MEDIA_FOUND_TEXT
+                    if nothing_found
+                    else (
+                        "No discovered source could be verified as the same media, "
+                        "so the first step is finding who originally posted it."
+                    )
                 ),
                 basis="E origin_found=False",
                 linksTo="Trace",

@@ -90,15 +90,28 @@ class _DuckDuckGoBackend:
 
     def query(self, q: str, max_results: int) -> tuple[list[SearchResult], str | None]:
         last_status = 0
+        last_error: Exception | None = None
         response = None
         for attempt in range(self._retries + 1):
-            response = self._client.get(_DDG_LITE_URL, params={"q": q})
-            last_status = response.status_code
-            if response.status_code == 200:
-                break
+            try:
+                response = self._client.get(_DDG_LITE_URL, params={"q": q})
+                last_status = response.status_code
+                if response.status_code == 200:
+                    break
+            except httpx.HTTPError as exc:
+                # A dropped/timed-out connection is a failure of this attempt,
+                # not a reason to abort the whole investigation.
+                last_error = exc
+                last_status = 0
+                response = None
             if attempt < self._retries:
                 time.sleep(self._backoff * (attempt + 1))
         if last_status != 200 or response is None:
+            if last_error is not None:
+                return [], (
+                    f"{self.name} is unreachable ({type(last_error).__name__}); "
+                    "no results."
+                )
             return [], f"{self.name} returned HTTP {last_status} (rate limited); no results."
 
         retrieved_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -137,7 +150,10 @@ class _YahooBackend:
         self._client = client
 
     def query(self, q: str, max_results: int) -> tuple[list[SearchResult], str | None]:
-        response = self._client.get(_YAHOO_URL, params={"p": q})
+        try:
+            response = self._client.get(_YAHOO_URL, params={"p": q})
+        except httpx.HTTPError as exc:
+            return [], f"{self.name} is unreachable ({type(exc).__name__})."
         if response.status_code != 200:
             return [], f"{self.name} returned HTTP {response.status_code}."
 

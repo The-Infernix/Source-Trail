@@ -1,5 +1,6 @@
 "use client";
 
+import type { FormEvent } from "react";
 import { useState } from "react";
 import {
   storeTraceFocus,
@@ -40,7 +41,12 @@ export default function InvestigationForm() {
   }
 
   return (
-    <div>
+    <form
+      onSubmit={(e: FormEvent) => {
+        e.preventDefault();
+        handleStart();
+      }}
+    >
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {INPUT_MODES.map((m) => (
           <button
@@ -88,11 +94,13 @@ export default function InvestigationForm() {
           ) : (
             <div
               onDragOver={(e) => {
+                if (uploading) return;
                 e.preventDefault();
                 setDragging(true);
               }}
               onDragLeave={() => setDragging(false)}
               onDrop={(e) => {
+                if (uploading) return;
                 e.preventDefault();
                 setDragging(false);
                 void handleFiles(e.dataTransfer.files);
@@ -101,7 +109,7 @@ export default function InvestigationForm() {
                 dragging
                   ? "border-accent bg-accent/10"
                   : "border-line bg-background/60"
-              }`}
+              } ${uploading ? "pointer-events-none opacity-70" : ""}`}
             >
               <span className="text-3xl" aria-hidden="true">
                 {mode === "screenshot" ? "📷" : "🖼️"}
@@ -133,7 +141,13 @@ export default function InvestigationForm() {
                 onChange={(e) => void handleFiles(e.target.files)}
               />
               {uploading ? (
-                <p className="mt-3 text-xs text-muted">Uploading…</p>
+                <p className="mt-3 inline-flex items-center gap-2 text-xs text-muted">
+                  <span
+                    aria-hidden="true"
+                    className="h-3 w-3 animate-spin rounded-full border-2 border-accent border-t-transparent"
+                  />
+                  Uploading…
+                </p>
               ) : null}
               {uploadError ? (
                 <p className="mt-3 text-xs font-semibold text-danger">
@@ -251,15 +265,15 @@ export default function InvestigationForm() {
           data leaves your machine.
         </p>
         <button
-          type="button"
+          type="submit"
           onClick={handleStart}
           disabled={submitting || uploading || !value.trim()}
-          className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-accent px-7 text-sm font-bold text-background shadow-[0_0_24px_rgb(180_255_58_/_0.2)] transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-accent px-7 text-sm font-bold text-background shadow-[0_0_24px_rgb(180_255_58_/_0.2)] transition-colors hover:bg-accent/90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
         >
           Trace it
           <span aria-hidden="true">→</span>
         </button>
       </div>
-    </div>
+    </form>
   );
 }

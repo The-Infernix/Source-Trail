@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import type { Investigation, TrailNode } from "@/lib/types";
 
 const kindMeta: Record<TrailNode["kind"], { label: string; icon: string }> = {
@@ -57,6 +57,7 @@ function metaFor(
 
 export default function TrailJourney({ investigation }: { investigation: Investigation }) {
   const { trail, contextStatus } = investigation;
+  const prefersReduced = useReducedMotion();
 
   if (trail.length === 0) {
     return (
@@ -83,8 +84,16 @@ export default function TrailJourney({ investigation }: { investigation: Investi
         return (
           <motion.li
             key={`${node.kind}-${i}-${node.label}`}
-            initial={{ opacity: 0, y: 20, filter: "blur(4px)" }}
-            whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            initial={
+              prefersReduced
+                ? { opacity: 1 }
+                : { opacity: 0, y: 20, filter: "blur(4px)" }
+            }
+            whileInView={
+              prefersReduced
+                ? { opacity: 1 }
+                : { opacity: 1, y: 0, filter: "blur(0px)" }
+            }
             viewport={{ once: true, margin: "-8% 0px -8% 0px" }}
             transition={{
               duration: 0.5,
