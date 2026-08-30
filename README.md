@@ -31,7 +31,10 @@ LEARN  →   Build your verification skills.
 - **A→G investigation engine:** a deterministic pipeline (input → claim extraction → source discovery → trace → context → verification → guidance) backed by real web providers (DuckDuckGo Lite with Yahoo failover; Yandex reverse-image search).
 - **SourceTrail visualization:** a timeline/journey of the media's provenance, with source vs. publisher vs. independent-evidence-group separation.
 - **Context comparison:** date, location, event, caption, attribution, photographer, and narrative dimensions compared between the earliest verified version and the submitted claim.
+- **Claim breakdown:** every claim is decomposed into atomic dimensions (image identity, location, date, event, attribution, people, organization) so each part can be inspected and investigated on its own.
 - **Evidence organization:** findings typed PRIMARY / SUPPORTING / CONFLICTING / INSUFFICIENT — never a raw search-result dump.
+- **Evidence Intelligence:** first-class evidence objects with a contextual **Evidence DNA** alignment, an inspectable **source lineage** tree, **narrative mutation** stages, and **counter-evidence** targets the user could check to change the outcome.
+- **Evidence cache:** a TTL-bounded on-disk cache reuses previously discovered evidence across runs; reused hits are explicitly labelled `cached`, so every run stays auditable.
 - **Your Part:** exactly one evidence-backed next action handed back to the user.
 - **Learn & Share:** every investigation teaches a reusable verification skill and produces a copy-ready "check before sharing" summary.
 - **Optional Gemini vision:** a free-tier API key upgrades screenshot understanding; without one, the built-in rule-based extractor keeps the pipeline fully usable.
@@ -45,9 +48,9 @@ backend/          FastAPI investigation engine (A→G) + tests
   app/domain/     phase data models (B–G)
   app/api/        /api/investigations, /api/uploads
   app/services/   pipelines, claim extraction, frontend mapper
-  tests/          161 automated tests
+  tests/          230 automated tests
 frontend/         Next.js 16 + React 19 + Tailwind CSS app
-  app/investigate/ single-screen investigation workspace + learn/share
+  app/investigate/ single-screen investigation workspace (Trace → Compare → Connect → Question → Decide) + learn/share
 golden_cases/     11-case dataset (1 verified end-to-end, 10 documented)
 docs/             proposal, engine freeze, Phase G design, validation records
 ```
@@ -80,7 +83,7 @@ Open [http://localhost:3000](http://localhost:3000). The frontend talks to the b
 ## Testing & quality gates
 
 ```bash
-# Backend (161 tests)
+# Backend (230 tests)
 cd backend
 pytest
 
