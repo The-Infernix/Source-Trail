@@ -2,19 +2,68 @@
 
 > **Don't just check the claim. Trace the story.**
 
+<div align="center">
+
+[![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Next.js](https://img.shields.io/badge/Next.js-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Pydantic](https://img.shields.io/badge/Pydantic-2.0-E92063?logo=pydantic&logoColor=white)](https://docs.pydantic.dev/)
+[![Tests](https://img.shields.io/badge/tests-230%20passing-brightgreen)](#testing--quality-gates)
+[![License](https://img.shields.io/badge/license-MIT-blue)](#)
+
+</div>
+
 SourceTrail is an AI-assisted, youth-centered **Media and Information Literacy (MIL)** platform that helps young people investigate suspicious digital content — screenshots, images, text, or URLs — without outsourcing their judgment to an automated "truth score."
 
 Instead of reducing a complex information problem to True/False, SourceTrail reconstructs the journey of information: where it came from, how its context changed, what evidence supports the current interpretation, and what the user can learn so they can verify similar content independently.
 
-Built for the UNESCO **"Play Your Part: Youth Designing the Future of Media and Information Literacy"** theme.
+Built for the UNESCO **"Play Your Part: Youth Designing the Future of Media and Information Literacy"** hackathon.
 
 ## The core loop
 
+The whole product runs on a single idea: **investigate the media, compare the context, weigh the evidence, then learn a reusable verification skill.**
+
 ```
-TRACE  →  Find where it came from.
-CONTEXT → Discover what changed.
-VERIFY  →  Examine the evidence.
-LEARN  →   Build your verification skills.
+TRACE  →  WHERE did it originate?
+CONTEXT → WHAT changed?
+VERIFY  →  WHAT evidence exists?
+LEARN  →   HOW can I do this myself?
+```
+
+![SourceTrail core loop — TRACE → CONTEXT → VERIFY → LEARN](docs/proposal-figures/flow_core_loop.png)
+
+## See it in action
+
+![SourceTrail demo — investigate a suspicious post from screenshot to Context Card](UI%20GIF.gif)
+
+![SourceTrail UI — the one-screen investigation workspace](UI.png)
+
+## How it works
+
+The A→G investigation engine is a deterministic pipeline — every phase emits structured, auditable output:
+
+```mermaid
+flowchart LR
+    A[INPUT<br/>normalize media] --> B[CLAIM EXTRACTION<br/>what is being claimed?]
+    B --> C[SOURCE DISCOVERY<br/>web + reverse-image search]
+    C --> D[TRACE<br/>reconstruct lineage to origin]
+    D --> E[CONTEXT<br/>compare original vs current]
+    E --> F[VERIFY<br/>organize evidence by role]
+    F --> G[GUIDANCE<br/>grounded statements + Your Part]
+    G --> LEARN[LEARN<br/>a reusable verification skill]
+```
+
+The core loop the product is built around:
+
+```mermaid
+flowchart LR
+    T[TRACE<br/>where did it originate?] --> C[CONTEXT<br/>what changed?]
+    C --> V[VERIFY<br/>what evidence exists?]
+    V --> L[LEARN<br/>how can I do this myself?]
+    L -. next time .-> T
 ```
 
 ## What it never does
@@ -105,6 +154,18 @@ python -m scripts.run_all_cases_report
 
 Ground-truth cases covering distinct manipulation types plus benign negative controls. `case_001` (an authentic 2014 Oso mudslide photo reused as "this rescue dog saved 10 lives in the Turkey earthquake") is verified end-to-end on the real web; cases 002–011 are documented and evidence-locked. See `golden_cases/README.md`.
 
+## Team
+
+SourceTrail was designed and built for the UNESCO "Play Your Part" hackathon.
+
+| Member | Role | Focus |
+|---|---|---|
+| **Jeswanth Sai Kanchara** | Team Lead & Systems Strategist | Systems architecture, MVP scope, strategy |
+| **Pavan Indupudi** | Lead Systems & Machine Learning Engineer | A→G investigation engine, web/reverse-image providers, backend & tests |
+| **Sai Durga Akshaya** | Research & Media Literacy Strategist | 100-person youth survey, product blueprint, golden-case dataset, pitch materials |
+
+Built by students, for their own generation.
+
 ## Documentation
 
 | Doc | Purpose |
@@ -114,3 +175,11 @@ Ground-truth cases covering distinct manipulation types plus benign negative con
 | `docs/PHASE-G-design.md` | Phase G "Play Your Part" guidance layer design |
 | `docs/PLAY-YOUR-PART-v0.3.md` | v0.3 milestone: Your Part, Independence Lens, Evidence Checkmarks |
 | `docs/experiments/real-web-a-f-validation.md` | Real-web A→F validation record |
+
+## Image credits
+
+- **Core-loop diagram** — `docs/proposal-figures/flow_core_loop.png` (part of the project proposal figures; see `docs/PROPOSAL.md`).
+- **UI screenshot** — `UI.png`, captured from the Next.js investigation workspace.
+- **UI demo** — `UI GIF.gif`, recorded walkthrough of the investigation workspace.
+
+*Screenshot and demo courtesy of the SourceTrail team.*
